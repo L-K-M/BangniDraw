@@ -30,4 +30,25 @@ class EngineUpdatePolicyTest {
             EngineUpdatePolicy.decide(ViewTransform(), ViewTransform(scale = 2f)),
         )
     }
+
+    @Test
+    fun `a stack composed before a layer edit finished never reaches the engine`() {
+        val before = stackOf("a")
+        val published = before.copy(nextName = before.nextName + 1)
+
+        assertEquals(
+            EngineUpdate.KEEP,
+            EngineUpdatePolicy.decideStack(before, published, LayerEditPhase.IN_FLIGHT),
+        )
+        assertEquals(
+            EngineUpdate.APPLY,
+            EngineUpdatePolicy.decideStack(before, published, LayerEditPhase.IDLE),
+        )
+    }
+
+    private fun stackOf(id: String) = LayerStack(
+        layers = listOf(Layer(LayerProps(LayerId(id), name = id), emptySet())),
+        activeIndex = 0,
+        nextName = 2,
+    )
 }

@@ -193,7 +193,12 @@ internal fun CanvasSurface(
             // A multi-buffer redraw hides live front-buffer ink. Only changed
             // document values may cross this recomposition boundary.
             sessionHolder[0]?.let { session ->
-                if (EngineUpdatePolicy.decide(appliedStack[0], stack) == EngineUpdate.APPLY) {
+                val stackUpdate = EngineUpdatePolicy.decideStack(
+                    previous = appliedStack[0],
+                    next = stack,
+                    edit = session.layerEditPhase,
+                )
+                if (stackUpdate == EngineUpdate.APPLY) {
                     appliedStack[0] = stack
                     session.setStack(stack)
                 }

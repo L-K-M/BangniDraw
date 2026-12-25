@@ -2349,14 +2349,9 @@ class CanvasViewModel @Inject constructor(
             CanvasDocumentAction.Redo -> applyHistory(HistoryDirection.REDO)
             is CanvasDocumentAction.SelectLayer -> selectLayerNow(action.index)
             CanvasDocumentAction.AddLayer -> applyStackResult(stack?.add(layerIds, layerCap))
-            is CanvasDocumentAction.DeleteLayer -> applyStackResult(stack?.delete(action.index))
-            is CanvasDocumentAction.DuplicateLayer ->
-                applyStackResult(stack?.duplicate(action.index, layerIds, layerCap))
+            is CanvasDocumentAction.OnPixels -> editFinishedPixels(action)
             is CanvasDocumentAction.MoveLayer ->
                 applyStackResult(stack?.move(action.from, action.to))
-            is CanvasDocumentAction.MergeDown -> applyStackResult(stack?.mergeDown(action.index))
-            CanvasDocumentAction.Flatten -> applyStackResult(stack?.flatten(layerIds))
-            is CanvasDocumentAction.ClearLayer -> applyStackResult(stack?.clear(action.index))
             is CanvasDocumentAction.RenameLayer ->
                 applyStackResult(stack?.rename(action.index, action.name))
             is CanvasDocumentAction.SetLayerOpacity ->
@@ -2379,6 +2374,48 @@ class CanvasViewModel @Inject constructor(
             CanvasDocumentAction.Leave -> beginLeave()
         }
         if (!applyBusy) runNextPendingAction()
+    }
+
+    /**
+     * Waits until the model knows every finished stroke's tiles. Computed from
+     * an older set, an edit leaves those strokes out of the copy, the merge and
+     * the journal alike, so not even undo could bring them back.
+     */
+    private fun editFinishedPixels(action: CanvasDocumentAction.OnPixels) {
+        actionGate.beginWork()
+        updateHistoryUi()
+        appScope.launch {
+            val readback = awaitReadbacks()
+            withContext(Dispatchers.Main) {
+                if (readback == TileFlusher.ReadbackResult.PENDING) {
+                    emitLayerFeedback(Refusal.NOOP)
+                    finishDocumentWork()
+                    return@withContext
+                }
+
+                val stack = foldFinishedPixels()
+                val result = when (action) {
+                    is CanvasDocumentAction.DeleteLayer -> stack?.delete(action.index)
+                    is CanvasDocumentAction.DuplicateLayer ->
+                        stack?.duplicate(action.index, layerIds, layerCap)
+                    is CanvasDocumentAction.MergeDown -> stack?.mergeDown(action.index)
+                    CanvasDocumentAction.Flatten -> stack?.flatten(layerIds)
+                    is CanvasDocumentAction.ClearLayer -> stack?.clear(action.index)
+                }
+                applyStackResult(result, DocumentWork.ALREADY_STARTED)
+            }
+        }
+    }
+
+    /** The engine compares tile sets with its own stack, so it gets the same one. */
+    private fun foldFinishedPixels(): LayerStack? {
+        val doc = document ?: return null
+        val folded = synchronized(checkpointStateLock) { fold(doc, System.currentTimeMillis()) }
+        document = folded
+        session?.setStack(folded.stack)
+        val state = _uiState.value
+        if (state is UiState.Ready) _uiState.value = state.copy(stack = folded.stack)
+        return folded.stack
     }
 
     private fun selectLayerNow(index: Int) {
@@ -2413,13 +2450,17 @@ class CanvasViewModel @Inject constructor(
         )
     }
 
-    private fun applyStackResult(result: StackResult?) {
+    private fun applyStackResult(
+        result: StackResult?,
+        work: DocumentWork = DocumentWork.START,
+    ) {
         when (result) {
-            is StackResult.Ok -> applyStackEdit(result.edit)
+            is StackResult.Ok -> applyStackEdit(result.edit, work)
             is StackResult.Refused -> {
                 emitLayerFeedback(result.reason)
+                abortStartedWork(work)
             }
-            null -> Unit
+            null -> abortStartedWork(work)
         }
     }
 

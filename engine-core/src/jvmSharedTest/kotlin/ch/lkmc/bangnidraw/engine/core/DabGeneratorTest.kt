@@ -717,7 +717,7 @@ class DabGeneratorTest {
                     it * random.nextFloat() * 40f,
                     it * random.nextFloat() * 40f,
                     pressure = random.nextFloat(),
-                    tilt = random.nextFloat() * (Math.PI / 2).toFloat(),
+                    tilt = random.nextFloat() * (PI / 2).toFloat(),
                     timeMs = it * (1L + random.nextInt(20)),
                 )
             }
@@ -744,7 +744,7 @@ class DabGeneratorTest {
         val upright = run(pencil, straightPath(0f, 200f, 20))
         val flat = run(
             pencil,
-            List(21) { sample(it * 10f, 0f, tilt = (Math.PI / 2).toFloat(), timeMs = it * 8L) },
+            List(21) { sample(it * 10f, 0f, tilt = (PI / 2).toFloat(), timeMs = it * 8L) },
         )
         assertTrue(flat[0].radius > upright[0].radius * 2f, "a flat pencil must be much wider")
         assertTrue(flat[0].flow < upright[0].flow, "and lighter")
@@ -764,7 +764,7 @@ class DabGeneratorTest {
                 sample(
                     it * 10f,
                     0f,
-                    tilt = (Math.PI / 2).toFloat(),
+                    tilt = (PI / 2).toFloat(),
                     orientation = azimuth,
                     timeMs = it * 8L,
                 )
@@ -877,7 +877,7 @@ class DabGeneratorTest {
         // The first dab comes from `begin`, before any direction exists; the
         // ones after it come from a segment and must carry its angle.
         assertEquals(0f, right[1].angle, 1e-3f, "rightward is angle 0")
-        assertEquals((Math.PI / 2).toFloat(), down[1].angle, 1e-3f, "downward is angle pi/2")
+        assertEquals((PI / 2).toFloat(), down[1].angle, 1e-3f, "downward is angle pi/2")
     }
 
     @Test

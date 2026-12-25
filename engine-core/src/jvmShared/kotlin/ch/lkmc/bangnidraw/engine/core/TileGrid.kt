@@ -2,6 +2,7 @@ package ch.lkmc.bangnidraw.engine.core
 
 import ch.lkmc.bangnidraw.engine.core.PerfConstants.TILE_SHIFT
 import ch.lkmc.bangnidraw.engine.core.PerfConstants.TILE_SIZE
+import kotlin.jvm.JvmInline
 
 /**
  * A tile address in canvas space, packed into one `Int`

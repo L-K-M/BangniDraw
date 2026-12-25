@@ -111,7 +111,7 @@ class GlFbo {
             loggedIncomplete = true
             GlLog.w(
                 GL_TAG,
-                "framebuffer incomplete for $what: 0x${Integer.toHexString(status)} " +
+                "framebuffer incomplete for $what: 0x${status.toString(16)} " +
                     "(further incomplete reports this session are suppressed)",
             )
         }

@@ -1,6 +1,5 @@
 package ch.lkmc.bangnidraw.ui.home
 
-import android.content.Intent
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.view.HapticFeedbackConstants
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,8 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
@@ -88,6 +86,9 @@ import ch.lkmc.bangnidraw.engine.core.HapticsMode
 import ch.lkmc.bangnidraw.engine.core.LayoutSpec
 import ch.lkmc.bangnidraw.engine.core.WidthClass
 import ch.lkmc.bangnidraw.ui.theme.LocalAppTheme
+import ch.lkmc.bangnidraw.ui.platform.rememberBangniExporter
+import ch.lkmc.bangnidraw.ui.platform.rememberBangniOpener
+import ch.lkmc.bangnidraw.ui.platform.shareFile
 import kotlin.math.ceil
 
 /**
@@ -129,33 +130,17 @@ fun StudioScreen(
         onPauseOrDispose { }
     }
 
-    // Saveable, not remembered: the create-document picker is another
-    // activity, and a rotation or a process death behind it would otherwise
-    // lose which painting it was opened for — the result then arrives with
-    // nothing to export and the export silently does nothing.
-    var pendingExport by rememberSaveable { mutableStateOf<String?>(null) }
-    val exportFile = rememberLauncherForActivityResult(
-        // The system's own create-document picker: no permission, and the
-        // user picks where the file lands (the app has none by ADR 0004).
-        contract = ActivityResultContracts.CreateDocument(BangniProjectFiles.MIME_TYPE),
-    ) { uri ->
-        val id = pendingExport
-        pendingExport = null
-        if (uri == null || id == null) return@rememberLauncherForActivityResult
-
-        viewModel.exportBangni(id, uri) { written ->
+    val exportFile = rememberBangniExporter(
+        write = viewModel::exportBangni,
+        onFinished = { written ->
             Toast.makeText(
                 context,
                 if (written) R.string.studio_exported else R.string.studio_export_file_failed,
                 Toast.LENGTH_SHORT,
             ).show()
-        }
-    }
-    val importFile = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-
+        },
+    )
+    val importFile = rememberBangniOpener { uri ->
         viewModel.importBangni(
             uri,
             onImported = { id -> onOpenPainting(id) },
@@ -189,8 +174,11 @@ fun StudioScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                // The Scaffold's padding already holds the system bars; an
+                // iPhone's are tall enough for a second helping to show.
+                .consumeWindowInsets(padding)
                 .safeDrawingPadding()
-                .padding(horizontal = 24.dp),
+                .padding(start = 24.dp, top = 24.dp, end = 24.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -206,7 +194,7 @@ fun StudioScreen(
                     title = stringResource(R.string.app_name),
                     body = R.string.help_studio_body,
                 )
-                IconButton(onClick = { importFile.launch(BangniProjectFiles.OPEN_MIME_TYPES) }) {
+                IconButton(onClick = { importFile() }) {
                     Icon(
                         Icons.Outlined.FileOpen,
                         contentDescription = stringResource(R.string.studio_import_file),
@@ -350,16 +338,11 @@ fun StudioScreen(
                                     painting.id,
                                     format,
                                     onReady = { uri, mime ->
-                                        val send = Intent(Intent.ACTION_SEND).apply {
-                                            type = mime
-                                            putExtra(Intent.EXTRA_STREAM, uri)
-                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        }
-                                        context.startActivity(
-                                            Intent.createChooser(
-                                                send,
-                                                painting.title.orEmpty().ifBlank { untitledName },
-                                            ),
+                                        shareFile(
+                                            context,
+                                            uri,
+                                            mime,
+                                            painting.title.orEmpty().ifBlank { untitledName },
                                         )
                                     },
                                     onFailed = {
@@ -372,8 +355,8 @@ fun StudioScreen(
                                 )
                             },
                             onExportFile = {
-                                pendingExport = painting.id
-                                exportFile.launch(
+                                exportFile(
+                                    painting.id,
                                     BangniProjectFiles.fileName(
                                         painting.title.orEmpty().ifBlank { untitledName },
                                     ),

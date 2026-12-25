@@ -1,0 +1,8 @@
+{
+  "_comment": "Kotlin/Native 2.4.21 distribution, licenses/third_party; linked into every Kotlin/Native binary",
+  "hash": "Apache-2.0-kotlin-native-harmony-NOTICE",
+  "spdxId": "Apache-2.0",
+  "name": "Apache Harmony (in the Kotlin/Native runtime) NOTICE",
+  "url": "https://github.com/JetBrains/kotlin/tree/v2.4.21/license/third_party/harmony_NOTICE.txt",
+  "content": "NOTICE file of Apache Harmony (in the Kotlin/Native runtime):\n\nApache Harmony\nCopyright 2006, 2010 The Apache Software Foundation.\n\nThis product includes software developed at\nThe Apache Software Foundation (http://www.apache.org/).\n\nPortions of Apache Harmony were originally developed by\nIntel Corporation and are licensed to the Apache Software\nFoundation under the \"Software Grant and Corporate Contribution\nLicense Agreement\" and for which the following copyright notices\napply\n         (C) Copyright 2005 Intel Corporation\n         (C) Copyright 2005-2006 Intel Corporation\n         (C) Copyright 2006 Intel Corporation\n"
+}

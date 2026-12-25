@@ -1,7 +1,9 @@
 package ch.lkmc.bangnidraw.data
 
 import ch.lkmc.bangnidraw.engine.core.LayerId
+import ch.lkmc.bangnidraw.engine.core.Monitor
 import ch.lkmc.bangnidraw.engine.core.TileKey
+import ch.lkmc.bangnidraw.engine.core.synchronized
 
 /** Thread-safe before-image capture for one direct-to-layer stroke. */
 class RmwHistoryCapture {
@@ -20,42 +22,48 @@ class RmwHistoryCapture {
 
     private var open: Open? = null
 
-    @Synchronized
+    private val lock = Monitor()
+
     fun begin(layer: LayerId) {
-        open = Open(layer)
+        synchronized(lock) {
+            open = Open(layer)
+        }
     }
 
-    @Synchronized
     fun touch(
         layer: LayerId,
         keys: List<Pair<LayerId, TileKey>>,
         mirrorBefore: Map<Pair<LayerId, TileKey>, ByteArray>,
     ): Boolean {
-        val current = open ?: return false
-        if (current.layer != layer || keys.any { it.first != layer }) return false
+        synchronized(lock) {
+            val current = open ?: return false
+            if (current.layer != layer || keys.any { it.first != layer }) return false
 
-        for (key in keys) {
-            if (!current.keys.add(key.second)) continue
-            mirrorBefore[key]?.let { current.mirrorBefore[key] = it.copyOf() }
+            for (key in keys) {
+                if (!current.keys.add(key.second)) continue
+                mirrorBefore[key]?.let { current.mirrorBefore[key] = it.copyOf() }
+            }
+            return true
         }
-        return true
     }
 
-    @Synchronized
     fun finish(layer: LayerId): Snapshot? {
-        val current = open ?: return null
-        if (current.layer != layer) return null
-        open = null
-        return Snapshot(
-            current.layer,
-            current.keys.toList(),
-            current.mirrorBefore.toMap(),
-        )
+        synchronized(lock) {
+            val current = open ?: return null
+            if (current.layer != layer) return null
+            open = null
+            return Snapshot(
+                current.layer,
+                current.keys.toList(),
+                current.mirrorBefore.toMap(),
+            )
+        }
     }
 
     /** Drops GPU-only before-images when their GL context no longer exists. */
-    @Synchronized
     fun reset() {
-        open = null
+        synchronized(lock) {
+            open = null
+        }
     }
 }

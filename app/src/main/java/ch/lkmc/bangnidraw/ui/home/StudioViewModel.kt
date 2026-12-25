@@ -28,28 +28,28 @@ import ch.lkmc.bangnidraw.engine.core.LayerStack
 import ch.lkmc.bangnidraw.engine.core.LatestPublicationGate
 import ch.lkmc.bangnidraw.engine.core.MemoryBudget
 import ch.lkmc.bangnidraw.engine.core.MixerChoice
+import ch.lkmc.bangnidraw.engine.core.Monitor
 import ch.lkmc.bangnidraw.engine.core.PenButtonAction
 import ch.lkmc.bangnidraw.engine.core.PressurePreference
 import ch.lkmc.bangnidraw.engine.core.ReferenceGalleryPolicy
 import ch.lkmc.bangnidraw.engine.core.TouchDrawingMode
+import ch.lkmc.bangnidraw.engine.core.synchronized
 import ch.lkmc.bangnidraw.ui.canvas.readDeviceMemory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
+import java.lang.SecurityException
+import java.lang.System
 import java.util.UUID
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ensureActive
+// Star import: Dispatchers.IO is a member on the JVM and an extension on iOS.
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * The Studio's half of persistence (roadmap 3c,
@@ -117,7 +117,7 @@ class StudioViewModel @Inject constructor(
     }
 
     private var staleSyncJob: Job? = null
-    private val refreshLock = Any()
+    private val refreshLock = Monitor()
     private val refreshPublications = LatestPublicationGate()
     private var refreshJob: Job? = null
 

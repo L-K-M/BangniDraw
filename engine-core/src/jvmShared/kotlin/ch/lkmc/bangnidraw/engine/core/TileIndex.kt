@@ -96,7 +96,7 @@ class TileIndex(val grid: TileGrid) {
                 (k.packed.toLong() and 0xFFFFFFFFL)
         }
         if (n == 0) return 0
-        java.util.Arrays.sort(scratch, 0, n)
+        scratch.sort(0, n)
         for (i in 0 until n) out[i] = scratch[i].toInt()
         return n
     }

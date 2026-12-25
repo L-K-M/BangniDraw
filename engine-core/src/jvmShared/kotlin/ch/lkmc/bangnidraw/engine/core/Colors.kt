@@ -1,5 +1,6 @@
 package ch.lkmc.bangnidraw.engine.core
 
+import kotlin.jvm.JvmInline
 import kotlin.math.roundToInt
 
 /** Straight-alpha CPU color used by picker and mixer decisions. */

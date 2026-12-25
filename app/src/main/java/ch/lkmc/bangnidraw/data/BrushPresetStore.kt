@@ -6,7 +6,9 @@ import ch.lkmc.bangnidraw.engine.core.BrushPreset
 import ch.lkmc.bangnidraw.engine.core.BrushPresets
 import ch.lkmc.bangnidraw.engine.core.BufferMode
 import ch.lkmc.bangnidraw.engine.core.Curve
+import ch.lkmc.bangnidraw.engine.core.Monitor
 import ch.lkmc.bangnidraw.engine.core.isSafePathSegment
+import ch.lkmc.bangnidraw.engine.core.synchronized
 import java.io.File
 import java.io.IOException
 import kotlinx.serialization.SerializationException
@@ -26,7 +28,7 @@ import kotlinx.serialization.json.put
  * The store takes a plain [File] and an asset abstraction. Its decisions and
  * disk behavior therefore run in the JVM suite without a Context.
  *
- * The public entry points are `@Synchronized`, mirroring `PaletteStore`: the
+ * The public entry points hold one lock, mirroring `PaletteStore`: the
  * `@Singleton` instance is shared, and `CanvasViewModel` persists a preset
  * from a fresh, untracked `appScope.launch(Dispatchers.IO)` per slider
  * release, so two saves of the same preset genuinely overlap. `AtomicFiles`
@@ -38,36 +40,41 @@ class BrushPresetStore internal constructor(
     private val assets: BrushPresetAssets,
 ) {
 
-    /** Built-ins in asset order, replaced or extended by valid user files. */
-    @Synchronized
-    fun load(): List<BrushPreset> {
-        AtomicFiles.sweepTmp(root)
+    private val lock = Monitor()
 
-        val presets = LinkedHashMap<String, BrushPreset>()
-        loadBuiltIns(presets)
-        loadUsers(presets)
-        return presets.values.toList()
+    /** Built-ins in asset order, replaced or extended by valid user files. */
+    fun load(): List<BrushPreset> {
+        synchronized(lock) {
+            AtomicFiles.sweepTmp(root)
+
+            val presets = LinkedHashMap<String, BrushPreset>()
+            loadBuiltIns(presets)
+            loadUsers(presets)
+            return presets.values.toList()
+        }
     }
 
     /** Writes a user preset or built-in override; asset bytes are never touched. */
-    @Synchronized
     @Throws(IOException::class)
     fun save(preset: BrushPreset) {
-        require(isSafePathSegment(preset.id)) {
-            "preset id must be a single safe path segment"
-        }
-        if (!root.isDirectory && !root.mkdirs()) throw IOException("could not create $root")
+        synchronized(lock) {
+            require(isSafePathSegment(preset.id)) {
+                "preset id must be a single safe path segment"
+            }
+            if (!root.isDirectory && !root.mkdirs()) throw IOException("could not create $root")
 
-        AtomicFiles.write(userFile(preset.id), encode(preset).toByteArray(Charsets.UTF_8))
+            AtomicFiles.write(userFile(preset.id), encode(preset).encodeToByteArray())
+        }
     }
 
     /** Deletes only the user file, revealing the immutable built-in again. */
-    @Synchronized
     fun reset(id: String): Boolean {
-        if (!isSafePathSegment(id)) return false
+        synchronized(lock) {
+            if (!isSafePathSegment(id)) return false
 
-        val file = userFile(id)
-        return !file.exists() || file.delete()
+            val file = userFile(id)
+            return !file.exists() || file.delete()
+        }
     }
 
     private fun loadBuiltIns(out: LinkedHashMap<String, BrushPreset>) {
@@ -86,7 +93,10 @@ class BrushPresetStore internal constructor(
                 null
             }
             if (preset == null) continue
-            if (out.putIfAbsent(preset.id, preset) == null) continue
+            if (preset.id !in out) {
+                out[preset.id] = preset
+                continue
+            }
 
             Log.w(TAG, "brush asset $name duplicates preset ${preset.id}; dropped")
         }
@@ -99,7 +109,7 @@ class BrushPresetStore internal constructor(
 
         for (file in files) {
             val preset = try {
-                decode(file.name, file.readText(Charsets.UTF_8), PresetOrigin.User)
+                decode(file.name, file.readText(), PresetOrigin.User)
             } catch (e: IOException) {
                 Log.w(TAG, "user brush ${file.name} could not be read", e)
                 null
@@ -156,7 +166,7 @@ class BrushPresetStore internal constructor(
         try {
             AtomicFiles.write(
                 file,
-                encode(preset).toByteArray(Charsets.UTF_8),
+                encode(preset).encodeToByteArray(),
             )
         } catch (e: IOException) {
             Log.w(TAG, "migrated brush ${preset.id} could not be saved", e)

@@ -107,7 +107,7 @@ class CpuFlattenTest {
         val visible = TileStore(layerDir(a))
         visible.write(TileKey(0, 0), tileOf(0x00, 0x80, 0x00, 0xFF))
         // A corrupt file for a listed key of the visible layer…
-        File(layerDir(a), TileStore.fileName(TileKey(1, 1))).writeBytes("junk".toByteArray())
+        File(layerDir(a), TileStore.fileName(TileKey(1, 1))).writeBytes("junk".encodeToByteArray())
         // …and a hidden layer that would otherwise paint everything red.
         TileStore(layerDir(b)).write(TileKey(0, 0), tileOf(0xFF, 0x00, 0x00, 0xFF))
         val doc = document(

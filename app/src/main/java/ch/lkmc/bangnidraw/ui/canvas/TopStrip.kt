@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import ch.lkmc.bangnidraw.R
+import ch.lkmc.bangnidraw.engine.core.ColorText
 import ch.lkmc.bangnidraw.engine.core.CanvasPanel
 import ch.lkmc.bangnidraw.engine.core.CompositionGuideVisibility
 import ch.lkmc.bangnidraw.engine.core.Hand
@@ -309,7 +310,7 @@ private fun ToolCluster(
         }
         val colorDescription = stringResource(
             R.string.cd_color,
-            String.format("#%06X", brushColor and RGB_MASK),
+            ColorText.hex(brushColor),
         )
         val quickPaletteLabel = stringResource(R.string.cd_quick_palette)
         // Long-press = the quick palette: the last colours painted with,
@@ -446,7 +447,6 @@ private val COLOR_RADIUS = 6.dp
 private val BADGE_RADIUS = 8.dp
 private val BADGE_INSET = 2.dp
 private val BADGE_RING = 1.dp
-private const val RGB_MASK = 0xFFFFFF
 
 /** Silences combinedClickable's built-in long-press haptic (HapticsMode.DISABLED). */
 private object NoOpHapticFeedback : HapticFeedback {

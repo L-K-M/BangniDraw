@@ -1,5 +1,6 @@
 package ch.lkmc.bangnidraw.engine.core
 
+import java.lang.Math
 import kotlinx.serialization.Serializable
 
 /**

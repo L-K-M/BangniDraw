@@ -1,5 +1,6 @@
 package ch.lkmc.bangnidraw.engine.core
 
+import kotlin.jvm.JvmInline
 import kotlinx.serialization.Serializable
 
 /**
@@ -53,16 +54,14 @@ fun isSafePathSegment(value: String): Boolean =
         // ENAMETOOLONG at open time, turning the logged skip that
         // `06-document-and-persistence.md` §4 promises into a failed
         // document open. Bytes, not chars — a 200-character CJK id is over.
-        value.toByteArray(Charsets.UTF_8).size <= SEGMENT_MAX_BYTES &&
+        value.encodeToByteArray().size <= SEGMENT_MAX_BYTES &&
         value.none {
             // isISOControl subsumes the old NUL check and also takes
             // \n, \r and \t, which are legal in a Linux filename and
             // ruin every log line and archive that later names this
             // directory.
-            // isIdentifierIgnorable adds the *whole* Cf category on
-            // top of the C0/C1 controls — its contract is "a
-            // non-whitespace ISO control, or general category FORMAT",
-            // so U+00AD and U+061C are in it too, not just the
+            // FORMAT adds the *whole* Cf category on top of the C0/C1
+            // controls, so U+00AD and U+061C are in it too, not just the
             // U+200B..U+206F and U+FEFF ranges one might assume:
             // U+202E (right-to-left override),
             // U+200B (zero-width space), U+FEFF. Those render as
@@ -73,7 +72,7 @@ fun isSafePathSegment(value: String): Boolean =
             // U+2028 and U+2029 are Zl and Zp, not Cf, so neither of
             // the two predicates above reaches them — and they end a
             // line in a log or a JSON dump exactly as \n does.
-            it.isISOControl() || it.isIdentifierIgnorable() ||
+            it.isISOControl() || it.category == CharCategory.FORMAT ||
                 it == '\u2028' || it == '\u2029' || it in SEGMENT_FORBIDDEN
         }
 

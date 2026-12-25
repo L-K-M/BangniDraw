@@ -349,11 +349,12 @@ class DabRing(
         PREDICTION,
     }
 
+    private val lock = Monitor()
+
     val slots: Int get() = batches.size
 
     /** How many slots are available right now. */
-    @get:Synchronized
-    val freeSlots: Int get() = countFreeSlotsLocked()
+    val freeSlots: Int get() = synchronized(lock) { countFreeSlotsLocked() }
 
     private fun countFreeSlotsLocked(): Int = free.count { it }
 
@@ -371,38 +372,40 @@ class DabRing(
      */
     fun acquirePrediction(): DabBatch? = acquire(BatchPurpose.PREDICTION)
 
-    @Synchronized
     private fun acquire(purpose: BatchPurpose): DabBatch? {
-        if (
-            purpose == BatchPurpose.PREDICTION &&
-            countFreeSlotsLocked() <= REAL_INPUT_RESERVED_SLOTS
-        ) {
+        synchronized(lock) {
+            if (
+                purpose == BatchPurpose.PREDICTION &&
+                countFreeSlotsLocked() <= REAL_INPUT_RESERVED_SLOTS
+            ) {
+                return null
+            }
+
+            for (i in batches.indices) {
+                if (!free[i]) continue
+
+                free[i] = false
+                batches[i].clear()
+                return batches[i]
+            }
             return null
         }
-
-        for (i in batches.indices) {
-            if (!free[i]) continue
-
-            free[i] = false
-            batches[i].clear()
-            return batches[i]
-        }
-        return null
     }
 
     /**
      * Returns [batch] to the pool. Called on the GL thread at the end of the
      * pass that consumed it.
      */
-    @Synchronized
     fun release(batch: DabBatch) {
-        val i = batches.indexOfFirst { it === batch }
-        require(i >= 0) { "released a batch this ring never handed out" }
-        // Not idempotent on purpose: a double release would hand one slot to
-        // two producers, and the resulting stroke would be interleaved with
-        // another's dabs — a corruption far more expensive to find than this.
-        require(!free[i]) { "batch at slot $i was released twice" }
-        free[i] = true
+        synchronized(lock) {
+            val i = batches.indexOfFirst { it === batch }
+            require(i >= 0) { "released a batch this ring never handed out" }
+            // Not idempotent on purpose: a double release would hand one slot to
+            // two producers, and the resulting stroke would be interleaved with
+            // another's dabs — a corruption far more expensive to find than this.
+            require(!free[i]) { "batch at slot $i was released twice" }
+            free[i] = true
+        }
     }
 
     /**
@@ -418,10 +421,11 @@ class DabRing(
      * acquired the slot — free a batch that stroke is filling, and two
      * producers would write one batch.
      */
-    @Synchronized
     fun releaseStroke(strokeId: Long) {
-        for (i in batches.indices) {
-            if (!free[i] && batches[i].strokeId == strokeId) free[i] = true
+        synchronized(lock) {
+            for (i in batches.indices) {
+                if (!free[i] && batches[i].strokeId == strokeId) free[i] = true
+            }
         }
     }
 

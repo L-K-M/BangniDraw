@@ -58,14 +58,6 @@ import java.util.concurrent.atomic.AtomicReference
 internal enum class LayerEditResult { APPLIED, REFUSED }
 internal enum class StrokeCancelMode { BUFFERED, READ_MODIFY_WRITE }
 
-/** Renderer chrome queued before bootstrap and reused for later theme changes. */
-internal data class CanvasAppearance(
-    val checkerPx: Float,
-    val checkerA: Int,
-    val checkerB: Int,
-    val canvasVoid: Int,
-)
-
 /**
  * The per-canvas façade the ViewModel and tools talk to
  * (`docs/plan/02-architecture.md` §4.3).

@@ -1,5 +1,6 @@
 package ch.lkmc.bangnidraw.engine.core
 
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -396,14 +397,14 @@ class StabilizerTest {
         // half a turn on one sample.
         val stabilizer = Stabilizer(strength = 0.5f)
         val out = StrokeInput()
-        val nearPi = (Math.PI - 0.05).toFloat()
-        val nearMinusPi = (-Math.PI + 0.05).toFloat()
+        val nearPi = (PI - 0.05).toFloat()
+        val nearMinusPi = (-PI + 0.05).toFloat()
         stabilizer.reset(sample(0f, 0f, orientation = nearPi))
         stabilizer.push(sample(1f, 0f, orientation = nearMinusPi), out)
         // The short way is 0.1 rad across the branch cut; the long way is
         // about 6.18. Half of the short way keeps |orientation| near pi.
         assertTrue(
-            abs(out.orientation) > Math.PI - 0.1,
+            abs(out.orientation) > PI - 0.1,
             "orientation took the long way round: ${out.orientation}",
         )
     }

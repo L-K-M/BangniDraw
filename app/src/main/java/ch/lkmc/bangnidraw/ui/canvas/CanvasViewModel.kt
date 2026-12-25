@@ -90,6 +90,7 @@ import ch.lkmc.bangnidraw.engine.core.LatestWriteTracker
 import ch.lkmc.bangnidraw.engine.core.MemoryBudget
 import ch.lkmc.bangnidraw.engine.core.MixerChoice
 import ch.lkmc.bangnidraw.engine.core.MixingDish
+import ch.lkmc.bangnidraw.engine.core.Monitor
 import ch.lkmc.bangnidraw.engine.core.Palette
 import ch.lkmc.bangnidraw.engine.core.PaletteCatalog
 import ch.lkmc.bangnidraw.engine.core.PalettePolicy
@@ -134,10 +135,12 @@ import ch.lkmc.bangnidraw.engine.core.ToolSwitcher
 import ch.lkmc.bangnidraw.engine.core.TouchDrawingMode
 import ch.lkmc.bangnidraw.engine.core.TracingReference
 import ch.lkmc.bangnidraw.engine.core.TracingReferencePolicy
+import ch.lkmc.bangnidraw.engine.core.synchronized
 import ch.lkmc.bangnidraw.ui.navigation.CanvasRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.lang.System
 import java.nio.ByteBuffer
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -146,24 +149,16 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
+import kotlin.concurrent.Volatile
+// Star import: Dispatchers.IO is a member on the JVM and an extension on iOS.
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.isActive
 import kotlin.math.floor
 
 private enum class DocumentWork {
@@ -412,7 +407,7 @@ class CanvasViewModel @Inject constructor(
     private val tileUpdates = ConcurrentHashMap<Pair<LayerId, TileKey>, TilePresence>()
 
     /** Serialises GL readback dirties with a main-thread checkpoint snapshot. */
-    private val checkpointStateLock = Any()
+    private val checkpointStateLock = Monitor()
 
     /** Prevents an older IO write from clearing state owned by a newer edit. */
     private val checkpointGeneration = CheckpointGeneration()
@@ -2478,7 +2473,7 @@ class CanvasViewModel @Inject constructor(
         val invalidation = LayerEditPolicy.invalidation(doc.stack, edit.entry)
             ?: return abortStartedWork(work)
         val deleted = LayerEditPolicy.deletedLayers(doc.stack, edit.stack)
-        val jobRef = AtomicReference<TileFlusher.FlushJob.WriteEntry?>()
+        val jobRef = AtomicReference<TileFlusher.FlushJob.WriteEntry?>(null)
         val pixelOps = listOfNotNull(edit.pixels)
         val changedKeys = LinkedHashSet<Pair<LayerId, TileKey>>().apply {
             addAll(HistoryCodec.payloadKeys(edit.entry))

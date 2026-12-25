@@ -14,6 +14,7 @@ import ch.lkmc.bangnidraw.engine.core.TileKey
 import ch.lkmc.bangnidraw.engine.core.TracingReference
 import java.io.InputStream
 import java.io.OutputStream
+import java.lang.System
 
 /**
  * A painting's project folder ⇄ a `.bangni` file.

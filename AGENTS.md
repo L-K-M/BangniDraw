@@ -33,6 +33,7 @@ scripts/build.sh               # release APK staged into dist/
 scripts/build.sh --install     # desktop .app installed to /Applications (macOS)
 scripts/build.sh --flatpak     # desktop .deb repacked as a Flatpak (Linux)
 scripts/install.sh             # build + install + launch on a device
+scripts/build-ios.sh simulator # iOS .app (macOS); ios/README.md has the rest
 python3 scripts/generate_icons.py   # regenerate launcher PNGs from media-sources/icon.png
 ```
 
@@ -431,6 +432,29 @@ python3 scripts/generate_icons.py   # regenerate launcher PNGs from media-source
   resource directories are `macos-arm64`/`macos-x64`, and the desktop package
   version reads Android's `versionName`. Its Kotlin files nest comments badly:
   a `/*` inside KDoc (e.g. `brushes/*.json`) opens a nested comment.
+- **`:ios` compiles `:app`'s sources, so every shared file is also an iOS
+  file** (ADR 0006, `ios/README.md`). The module exists on macOS hosts only
+  (`settings.gradle.kts`), so no Linux job notices when a shared file stops
+  compiling for iOS. After touching `app/src/main/java` outside
+  `ANDROID_ONLY_SOURCES`, or either `jvmShared`, run
+  `scripts/build-ios.sh simulator` or dispatch CI's `ios` job.
+  - A new `java.*`/`android.*` call either gets a small class in
+    `ios/src/iosMain/kotlin/compat` or moves behind a twin. Kotlin/Native
+    has none of the JVM's automatic imports: import `java.lang.System`,
+    `kotlin.jvm.Volatile` and friends explicitly, and use `Monitor` with
+    `synchronized`, not an arbitrary object.
+  - A system service in a shared screen belongs in `ui/platform/PlatformUi.kt`
+    and its iOS twin; `PlatformSeamContractTest` keeps the signatures equal.
+  - Wording that is wrong on an iPhone (gallery, S Pen, TalkBack) gets an
+    override in `ios/src/iosMain/strings`, in both languages.
+  - `EngineSession.ios.kt` keeps Android's contract (each stroke reports
+    merged or not merged once; results on Main) without its attachment gate:
+    one retained CAEAGLLayer renderbuffer replaces front and multi buffers.
+    iOS kills a process that issues GL in the background, so `GlQueue` parks
+    everything after the did-enter-background readback drain.
+  - Its `DabRing` is larger than Android's on purpose: with eight slots, a
+    stall while the tile pool grew cut strokes short.
+  - The simulator renders GLES in software. Judge speed on a device only.
 - **Kotlin `internal` does not cross module boundaries.** Declarations in
   `:engine-core` that `:app` (or app tests) consume must be `public`; the
   ~135 declarations widened in the M1 extraction are now that module's API

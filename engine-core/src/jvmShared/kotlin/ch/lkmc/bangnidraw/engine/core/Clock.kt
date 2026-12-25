@@ -1,5 +1,7 @@
 package ch.lkmc.bangnidraw.engine.core
 
+import java.lang.System
+
 /**
  * Time, injected. Everything in `engine/core` that needs "now" takes one of
  * these so a test can hand it a value instead of waiting for the wall clock.

@@ -12,12 +12,16 @@ class TracingReferenceContractTest {
     fun `tracing import uses Photo Picker without a manifest permission`() {
         val root = repositoryRoot()
         val screen = File(root, CANVAS_SCREEN_PATH).readText()
+        val platform = File(root, PLATFORM_UI_PATH).readText()
         val manifest = File(root, MANIFEST_PATH).readText()
 
-        assertTrue("ActivityResultContracts.PickVisualMedia()" in screen)
-        assertFalse(
-            "RequestPermission" in screen || "RequestMultiplePermissions" in screen,
-        )
+        assertTrue("rememberImagePicker" in screen)
+        assertTrue("ActivityResultContracts.PickVisualMedia()" in platform)
+        for (source in listOf(screen, platform)) {
+            assertFalse(
+                "RequestPermission" in source || "RequestMultiplePermissions" in source,
+            )
+        }
         assertFalse(
             "<uses-permission" in manifest,
             "media access must stay permission-free",
@@ -89,6 +93,8 @@ class TracingReferenceContractTest {
         const val USER_DIRECTORY_PROPERTY = "user.dir"
         const val ROOT_MARKER = "settings.gradle.kts"
         const val APP_DIRECTORY = "app/src/main"
+        const val PLATFORM_UI_PATH =
+            "app/src/main/java/ch/lkmc/bangnidraw/ui/platform/PlatformUi.kt"
         const val CANVAS_SCREEN_PATH =
             "app/src/main/java/ch/lkmc/bangnidraw/ui/canvas/CanvasScreen.kt"
         const val VIEW_MODEL_PATH =

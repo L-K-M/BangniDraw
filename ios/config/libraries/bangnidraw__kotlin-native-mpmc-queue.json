@@ -1,0 +1,13 @@
+{
+  "_comment": "Kotlin/Native 2.4.21 distribution, licenses/third_party; linked into every Kotlin/Native binary",
+  "uniqueId": "bangnidraw:kotlin-native-mpmc-queue",
+  "licenses": [
+    "BSD-2-Clause-kotlin-native-mpmc-queue"
+  ],
+  "name": "Bounded MPMC queue (in the Kotlin/Native runtime)",
+  "artifactVersion": "2.4.21",
+  "website": "https://www.1024cores.net/home/lock-free-algorithms/queues/bounded-mpmc-queue",
+  "description": "A queue in the Kotlin/Native garbage collector.",
+  "developers": [],
+  "tag": "bundled"
+}

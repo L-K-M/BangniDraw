@@ -123,9 +123,3 @@ class MainActivity : ComponentActivity() {
         else -> null
     }
 }
-
-internal interface CanvasShortcutSink {
-    val shortcutContext: ShortcutContext
-
-    fun onShortcut(shortcut: CanvasShortcut): Boolean
-}

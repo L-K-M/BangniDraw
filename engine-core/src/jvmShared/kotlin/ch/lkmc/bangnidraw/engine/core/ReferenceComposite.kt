@@ -1,6 +1,7 @@
 package ch.lkmc.bangnidraw.engine.core
 
 import ch.lkmc.bangnidraw.engine.core.PerfConstants.TILE_SIZE
+import java.lang.Math
 
 /**
  * The CPU twin of `CompositePass`'s reference draw — the pixels a gallery

@@ -3,11 +3,14 @@ package ch.lkmc.bangnidraw.data
 import ch.lkmc.bangnidraw.data.shared.TileCodec
 import ch.lkmc.bangnidraw.engine.core.HistoryEntry
 import ch.lkmc.bangnidraw.engine.core.LayerId
+import ch.lkmc.bangnidraw.engine.core.Monitor
 import ch.lkmc.bangnidraw.engine.core.PerfConstants.CPU_MIRROR_CAP_BYTES
 import ch.lkmc.bangnidraw.engine.core.PerfConstants.TILE_BYTES
 import ch.lkmc.bangnidraw.engine.core.TileKey
+import ch.lkmc.bangnidraw.engine.core.synchronized
 import java.io.File
 import java.io.IOException
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -131,7 +134,7 @@ class TileFlusher(
 
     internal var historyStore: HistoryStore? = null
 
-    private val lock = Any()
+    private val lock = Monitor()
     private val pending = LinkedHashMap<Pair<LayerId, TileKey>, CpuTile>()
 
     /**
@@ -151,7 +154,7 @@ class TileFlusher(
      */
     private val queue = Channel<FlushJob>(capacity = 64)
 
-    private val workerLock = Any()
+    private val workerLock = Monitor()
     private var workerJob: Job? = null
     private var workerFailure: Throwable? = null
 

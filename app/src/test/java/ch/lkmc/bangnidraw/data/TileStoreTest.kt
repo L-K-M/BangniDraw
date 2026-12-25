@@ -89,7 +89,7 @@ class TileStoreTest {
     @Test
     fun `a corrupt tile file loads as Corrupt, not an exception`() {
         val key = TileKey(2, 2)
-        File(root, TileStore.fileName(key)).writeBytes("not a tile".toByteArray())
+        File(root, TileStore.fileName(key)).writeBytes("not a tile".encodeToByteArray())
         assertIs<TileStore.Read.Corrupt>(store.read(key))
         // §4: the bad file is left on disk for a future reader, never
         // rewritten or deleted by the load path.

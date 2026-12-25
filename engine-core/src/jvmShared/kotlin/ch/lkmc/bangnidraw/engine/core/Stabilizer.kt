@@ -1,5 +1,6 @@
 package ch.lkmc.bangnidraw.engine.core
 
+import java.lang.Math
 import kotlin.math.abs
 import kotlin.math.sqrt
 

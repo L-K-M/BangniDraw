@@ -1,5 +1,7 @@
 package ch.lkmc.bangnidraw.ui.canvas
 
+import ch.lkmc.bangnidraw.engine.gl.platform.FramebufferColors
+import ch.lkmc.bangnidraw.engine.gl.platform.GLES30
 import kotlin.concurrent.Volatile
 import kotlinx.cinterop.autoreleasepool
 import platform.EAGL.EAGLContext
@@ -25,6 +27,7 @@ import platform.posix.QOS_CLASS_USER_INTERACTIVE
  */
 internal class GlQueue {
     val context = EAGLContext(kEAGLRenderingAPIOpenGLES3)
+    private val framebuffers = FramebufferColors()
     private val queue = dispatch_queue_create(
         "ch.lkmc.bangnidraw.gl",
         dispatch_queue_attr_make_with_qos_class(null, QOS_CLASS_USER_INTERACTIVE, 0),
@@ -87,9 +90,11 @@ internal class GlQueue {
      */
     private fun withContext(block: () -> Unit) = autoreleasepool {
         check(EAGLContext.setCurrentContext(context)) { "could not make the GL context current" }
+        GLES30.framebuffers = framebuffers
         try {
             block()
         } finally {
+            GLES30.framebuffers = null
             EAGLContext.setCurrentContext(null)
         }
     }

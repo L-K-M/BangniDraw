@@ -454,7 +454,12 @@ python3 scripts/generate_icons.py   # regenerate launcher PNGs from media-source
     everything after the did-enter-background readback drain.
   - Its `DabRing` is larger than Android's on purpose: with eight slots, a
     stall while the tile pool grew cut strokes short.
-  - The simulator renders GLES in software. Judge speed on a device only.
+  - The simulator renders GLES in software. Judge speed on a device only, and
+    look at new GL paths there too, because it hides driver bugs. An iPhone's
+    `glBlitFramebuffer` reads slice 0 of a texture array whichever slice is
+    attached, which wiped watercolour, smudge, blur and layer copies tile by
+    tile. The iOS `GLES30` replaces such blits with `glCopyTexSubImage`, and
+    `FramebufferColors` tells it which slice is attached.
 - **Kotlin `internal` does not cross module boundaries.** Declarations in
   `:engine-core` that `:app` (or app tests) consume must be `public`; the
   ~135 declarations widened in the M1 extraction are now that module's API

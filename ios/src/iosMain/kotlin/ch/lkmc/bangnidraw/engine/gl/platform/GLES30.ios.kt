@@ -20,7 +20,11 @@ import kotlinx.cinterop.toKString
 import kotlinx.cinterop.toLong
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
+import kotlin.native.concurrent.ThreadLocal
 import platform.gles3.*
+
+@ThreadLocal
+private var currentFramebuffers: FramebufferColors? = null
 
 /**
  * The iOS side of the engine's GLES facade: Apple's OpenGL ES 3.0, which runs
@@ -31,6 +35,13 @@ import platform.gles3.*
  * to one, so only the array, buffer and string forms carry any code.
  */
 object GLES30 {
+
+    /** Of the context that is current on this thread; `GlQueue` sets it with the context. */
+    internal var framebuffers: FramebufferColors?
+        get() = currentFramebuffers
+        set(value) {
+            currentFramebuffers = value
+        }
 
     // ------------------------------------------------------------ constants
 
@@ -109,8 +120,10 @@ object GLES30 {
     fun glBindBuffer(target: Int, buffer: Int) =
         platform.gles3.glBindBuffer(target.toUInt(), buffer.toUInt())
 
-    fun glBindFramebuffer(target: Int, framebuffer: Int) =
+    fun glBindFramebuffer(target: Int, framebuffer: Int) {
+        framebuffers?.bind(target, framebuffer)
         platform.gles3.glBindFramebuffer(target.toUInt(), framebuffer.toUInt())
+    }
 
     fun glBindTexture(target: Int, texture: Int) =
         platform.gles3.glBindTexture(target.toUInt(), texture.toUInt())
@@ -122,6 +135,13 @@ object GLES30 {
     fun glBlendFunc(sfactor: Int, dfactor: Int) =
         platform.gles3.glBlendFunc(sfactor.toUInt(), dfactor.toUInt())
 
+    /**
+     * On an iPhone, a blit whose source is a slice of a texture array reads
+     * slice 0, whichever slice is attached (A18, iOS 27; the simulator is
+     * right). `glCopyTexSubImage` reads the attached one, so those blits are
+     * copies here. A copy cannot scale and ignores the scissor, and no caller
+     * wants either.
+     */
     fun glBlitFramebuffer(
         srcX0: Int,
         srcY0: Int,
@@ -133,9 +153,39 @@ object GLES30 {
         dstY1: Int,
         mask: Int,
         filter: Int,
-    ) = platform.gles3.glBlitFramebuffer(
-        srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask.toUInt(), filter.toUInt(),
-    )
+    ) {
+        val colors = framebuffers
+        if (colors == null || colors.readSlice == FramebufferColors.NO_SLICE) {
+            platform.gles3.glBlitFramebuffer(
+                srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask.toUInt(), filter.toUInt(),
+            )
+            return
+        }
+
+        val width = srcX1 - srcX0
+        val height = srcY1 - srcY0
+        require(width == dstX1 - dstX0 && height == dstY1 - dstY0) { "a slice is copied at its own size" }
+        val texture = colors.drawTexture
+        val slice = colors.drawSlice
+        if (slice == FramebufferColors.NO_SLICE) {
+            withTexture(GL_TEXTURE_2D, platform.gles3.GL_TEXTURE_BINDING_2D, texture) {
+                platform.gles3.glCopyTexSubImage2D(it, 0, dstX0, dstY0, srcX0, srcY0, width, height)
+            }
+        } else {
+            withTexture(GL_TEXTURE_2D_ARRAY, platform.gles3.GL_TEXTURE_BINDING_2D_ARRAY, texture) {
+                platform.gles3.glCopyTexSubImage3D(it, 0, dstX0, dstY0, slice, srcX0, srcY0, width, height)
+            }
+        }
+    }
+
+    /** Binds [texture] for [block] and puts the unit's own texture back, as a blit leaves it. */
+    private inline fun withTexture(target: Int, binding: Int, texture: Int, block: (UInt) -> Unit) = memScoped {
+        val before = alloc<IntVar>()
+        platform.gles3.glGetIntegerv(binding.toUInt(), before.ptr)
+        platform.gles3.glBindTexture(target.toUInt(), texture.toUInt())
+        block(target.toUInt())
+        platform.gles3.glBindTexture(target.toUInt(), before.value.toUInt())
+    }
 
     fun glBufferData(target: Int, size: Int, data: Buffer?, usage: Int) = data.withPointer {
         platform.gles3.glBufferData(target.toUInt(), size.convert(), it, usage.toUInt())
@@ -202,15 +252,19 @@ object GLES30 {
     fun glFenceSync(condition: Int, flags: Int): Long =
         platform.gles3.glFenceSync(condition.toUInt(), flags.toUInt()).toLong()
 
-    fun glFramebufferTexture2D(target: Int, attachment: Int, textarget: Int, texture: Int, level: Int) =
+    fun glFramebufferTexture2D(target: Int, attachment: Int, textarget: Int, texture: Int, level: Int) {
+        framebuffers?.attach(target, texture, FramebufferColors.NO_SLICE)
         platform.gles3.glFramebufferTexture2D(
             target.toUInt(), attachment.toUInt(), textarget.toUInt(), texture.toUInt(), level,
         )
+    }
 
-    fun glFramebufferTextureLayer(target: Int, attachment: Int, texture: Int, level: Int, layer: Int) =
+    fun glFramebufferTextureLayer(target: Int, attachment: Int, texture: Int, level: Int, layer: Int) {
+        framebuffers?.attach(target, texture, layer)
         platform.gles3.glFramebufferTextureLayer(
             target.toUInt(), attachment.toUInt(), texture.toUInt(), level, layer,
         )
+    }
 
     fun glGenBuffers(n: Int, buffers: IntArray, offset: Int) =
         buffers.names(n, offset) { platform.gles3.glGenBuffers(n, it) }

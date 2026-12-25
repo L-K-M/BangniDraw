@@ -5,7 +5,10 @@ import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import kotlin.experimental.ExperimentalNativeApi
 import kotlin.experimental.and
+import kotlin.native.ref.createCleaner
+import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
@@ -55,19 +58,38 @@ class CRC32 {
     }
 }
 
-/** What [Deflater] and [Inflater] share: one z_stream and the input it is eating. */
-abstract class ZStreamCodec internal constructor() : AutoCloseable {
-    internal val stream = nativeHeap.alloc<z_stream>().apply {
+/** zlib's own memory, which the garbage collector cannot see. */
+private class NativeStream(private val release: (CPointer<z_stream>) -> Unit) {
+    val stream = nativeHeap.alloc<z_stream>().apply {
         zalloc = null
         zfree = null
         opaque = null
         next_in = null
         avail_in = 0u
     }
+    var ended = false
+        private set
+
+    fun end() {
+        if (ended) return
+        ended = true
+        release(stream.ptr)
+        nativeHeap.free(stream)
+    }
+}
+
+/** What [Deflater] and [Inflater] share: one z_stream and the input it is eating. */
+abstract class ZStreamCodec internal constructor(release: (CPointer<z_stream>) -> Unit) : AutoCloseable {
+    private val native = NativeStream(release)
+
+    /** As in the JDK, for a codec nobody ends: reading a damaged file stops midway. */
+    @OptIn(ExperimentalNativeApi::class)
+    @Suppress("unused")
+    private val cleaner = createCleaner(native) { it.end() }
+    internal val stream get() = native.stream
     private var input = ByteArray(0)
     private var inputAt = 0
     private var inputEnd = 0
-    private var ended = false
     internal var streamEnded = false
 
     fun finished(): Boolean = streamEnded
@@ -85,7 +107,7 @@ abstract class ZStreamCodec internal constructor() : AutoCloseable {
 
     /** One zlib call; returns its status and how many bytes it produced. */
     internal fun step(out: ByteArray, offset: Int, length: Int, call: () -> Int): Pair<Int, Int> {
-        check(!ended) { "the codec has been closed" }
+        check(!native.ended) { "the codec has been closed" }
         if (offset < 0 || length < 0 || length > out.size - offset) throw IndexOutOfBoundsException()
         if (length == 0) return Z_OK to 0
 
@@ -109,14 +131,7 @@ abstract class ZStreamCodec internal constructor() : AutoCloseable {
 
     internal fun message(): String? = stream.msg?.toKString()
 
-    fun end() {
-        if (ended) return
-        ended = true
-        endStream()
-        nativeHeap.free(stream)
-    }
-
-    internal abstract fun endStream()
+    fun end() = native.end()
 
     override fun close() = end()
 
@@ -125,7 +140,8 @@ abstract class ZStreamCodec internal constructor() : AutoCloseable {
     }
 }
 
-class Deflater(level: Int = DEFAULT_COMPRESSION, nowrap: Boolean = false) : ZStreamCodec() {
+class Deflater(level: Int = DEFAULT_COMPRESSION, nowrap: Boolean = false) :
+    ZStreamCodec(release = { deflateEnd(it) }) {
     private var finishing = false
 
     init {
@@ -153,10 +169,6 @@ class Deflater(level: Int = DEFAULT_COMPRESSION, nowrap: Boolean = false) : ZStr
         return produced
     }
 
-    override fun endStream() {
-        deflateEnd(stream.ptr)
-    }
-
     companion object {
         const val DEFAULT_COMPRESSION = Z_DEFAULT_COMPRESSION
         const val BEST_SPEED = 1
@@ -164,7 +176,7 @@ class Deflater(level: Int = DEFAULT_COMPRESSION, nowrap: Boolean = false) : ZStr
     }
 }
 
-class Inflater(nowrap: Boolean = false) : ZStreamCodec() {
+class Inflater(nowrap: Boolean = false) : ZStreamCodec(release = { inflateEnd(it) }) {
 
     init {
         val status = inflateInit2_(
@@ -186,10 +198,6 @@ class Inflater(nowrap: Boolean = false) : ZStreamCodec() {
             else -> throw DataFormatException(message() ?: "zlib status $status")
         }
         return produced
-    }
-
-    override fun endStream() {
-        inflateEnd(stream.ptr)
     }
 }
 

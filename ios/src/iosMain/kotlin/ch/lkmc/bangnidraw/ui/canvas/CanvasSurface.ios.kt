@@ -143,7 +143,7 @@ private class SurfaceHost {
 
     fun apply(stack: LayerStack, paperColor: Int, reference: TracingReference?, view: ViewTransform) {
         val session = session ?: return
-        if (EngineUpdatePolicy.decide(this.stack, stack) == EngineUpdate.APPLY) {
+        if (EngineUpdatePolicy.decideStack(this.stack, stack, session.layerEditPhase) == EngineUpdate.APPLY) {
             this.stack = stack
             session.setStack(stack)
         }

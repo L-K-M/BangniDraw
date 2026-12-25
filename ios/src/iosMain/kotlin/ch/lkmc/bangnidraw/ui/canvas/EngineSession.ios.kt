@@ -9,6 +9,7 @@ import ch.lkmc.bangnidraw.engine.core.DabRing
 import ch.lkmc.bangnidraw.engine.core.EyedropperParams
 import ch.lkmc.bangnidraw.engine.core.FillReference
 import ch.lkmc.bangnidraw.engine.core.IntRect
+import ch.lkmc.bangnidraw.engine.core.LayerEditPhase
 import ch.lkmc.bangnidraw.engine.core.LayerId
 import ch.lkmc.bangnidraw.engine.core.LayerStack
 import ch.lkmc.bangnidraw.engine.core.LayerThumbnail
@@ -277,6 +278,12 @@ class EngineSession internal constructor(
 
     fun execute(block: () -> Unit) = gl.execute(block)
 
+    /** Layer edits whose result has not reached Main. Read and written on Main. */
+    private var layerEditsInFlight = 0
+
+    internal val layerEditPhase: LayerEditPhase
+        get() = if (layerEditsInFlight > 0) LayerEditPhase.IN_FLIGHT else LayerEditPhase.IDLE
+
     internal fun applyLayerEdit(
         stack: LayerStack,
         pixelOps: List<PixelOp>,
@@ -288,14 +295,19 @@ class EngineSession internal constructor(
             onResult(LayerEditResult.REFUSED)
             return
         }
+        layerEditsInFlight++
+        val finish = { result: LayerEditResult ->
+            layerEditsInFlight--
+            onResult(result)
+        }
         gl.execute {
             if (!renderer.isReady) {
-                postToMain { onResult(LayerEditResult.REFUSED) }
+                postToMain { finish(LayerEditResult.REFUSED) }
                 return@execute
             }
             if (ReadbackPolicy.drainResult(renderer.finishReadback()) == ReadbackDrainResult.PENDING) {
                 queuePoll()
-                postToMain { onResult(LayerEditResult.REFUSED) }
+                postToMain { finish(LayerEditResult.REFUSED) }
                 return@execute
             }
             val applied = renderer.applyPixelOps(
@@ -306,7 +318,7 @@ class EngineSession internal constructor(
                 queuePoll()
                 markScene()
             }
-            postToMain { onResult(if (applied) LayerEditResult.APPLIED else LayerEditResult.REFUSED) }
+            postToMain { finish(if (applied) LayerEditResult.APPLIED else LayerEditResult.REFUSED) }
         }
     }
 

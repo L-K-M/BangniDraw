@@ -24,6 +24,7 @@ import ch.lkmc.bangnidraw.engine.core.EngineRenderPolicy
 import ch.lkmc.bangnidraw.engine.core.EyedropperParams
 import ch.lkmc.bangnidraw.engine.core.FillReference
 import ch.lkmc.bangnidraw.engine.core.IntRect
+import ch.lkmc.bangnidraw.engine.core.LayerEditPhase
 import ch.lkmc.bangnidraw.engine.core.LayerId
 import ch.lkmc.bangnidraw.engine.core.LayerStack
 import ch.lkmc.bangnidraw.engine.core.LayerThumbnail
@@ -712,6 +713,12 @@ class EngineSession(
         redraw()
     }
 
+    /** Layer edits whose result has not reached Main. Read and written on Main. */
+    private var layerEditsInFlight = 0
+
+    internal val layerEditPhase: LayerEditPhase
+        get() = if (layerEditsInFlight > 0) LayerEditPhase.IN_FLIGHT else LayerEditPhase.IDLE
+
     /** Applies one journaled layer transition without exposing GL to the UI. */
     internal fun applyLayerEdit(
         stack: LayerStack,
@@ -724,16 +731,21 @@ class EngineSession(
             onResult(LayerEditResult.REFUSED)
             return
         }
+        layerEditsInFlight++
+        val finish = { result: LayerEditResult ->
+            layerEditsInFlight--
+            onResult(result)
+        }
         glRenderer.execute {
             if (!renderer.isReady) {
-                pollHandler.post { onResult(LayerEditResult.REFUSED) }
+                pollHandler.post { finish(LayerEditResult.REFUSED) }
                 return@execute
             }
             val pending = renderer.finishReadback()
             if (ReadbackPolicy.drainResult(pending) == ReadbackDrainResult.PENDING) {
                 pendingMirror = pending
                 pumpReadback()
-                pollHandler.post { onResult(LayerEditResult.REFUSED) }
+                pollHandler.post { finish(LayerEditResult.REFUSED) }
                 return@execute
             }
             val revision = revisions.incrementAndGet()
@@ -751,7 +763,7 @@ class EngineSession(
             pollHandler.post {
                 val result = if (applied) LayerEditResult.APPLIED else LayerEditResult.REFUSED
                 if (applied) redraw()
-                onResult(result)
+                finish(result)
             }
         }
     }

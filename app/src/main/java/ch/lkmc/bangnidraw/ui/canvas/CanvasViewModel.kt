@@ -2407,14 +2407,16 @@ class CanvasViewModel @Inject constructor(
         }
     }
 
-    /** The engine compares tile sets with its own stack, so it gets the same one. */
+    /**
+     * The engine compares tile sets with its own stack, so it gets the same one.
+     * The UI state waits for the edit's result: the canvas view sends each stack
+     * it is given on to the engine, a frame later and thus after the edit.
+     */
     private fun foldFinishedPixels(): LayerStack? {
         val doc = document ?: return null
         val folded = synchronized(checkpointStateLock) { fold(doc, System.currentTimeMillis()) }
         document = folded
         session?.setStack(folded.stack)
-        val state = _uiState.value
-        if (state is UiState.Ready) _uiState.value = state.copy(stack = folded.stack)
         return folded.stack
     }
 

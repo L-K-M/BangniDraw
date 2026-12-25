@@ -1200,6 +1200,11 @@ and the contradiction is noted here.
   the document and the engine's stack. Without that both sides compare the same
   stale set, the check passes, and the newest strokes vanish from the pixels
   and the journal entry alike.
+  Never publish that folded stack to the UI state before the edit's result:
+  `CanvasSurface` forwards UI stacks to the engine a frame later, and
+  `CanvasRenderer.setStack` releases every layer the stack does not name, so
+  the fresh copy or flattened layer loses its pixels. `decideStack` holds UI
+  stacks back while an edit is in flight.
 - **Recovered structural entries are replayed before disk tiles are relisted.**
   `HistoryStore.load` only proves the post-checkpoint journal prefix; it does
   not update `project.json`'s stale stack. Replay that prefix through

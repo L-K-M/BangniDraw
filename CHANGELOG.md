@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add an iPhone and iPad app, built from the Android app's own sources, with
+  the same screens, brushes, layers and `.bangni` files. Paintings are copied
+  to the app's folder in Files, and a double-tap on Apple Pencil switches to
+  the eraser or the eyedropper.
+- Leave the same space above the Studio's title on phones with a tall status
+  bar as on the others.
 - Keep the newest strokes when a layer is merged down, duplicated, flattened,
   cleared or deleted. Doing so within about ten seconds of drawing lost them,
   and undo could not bring them back; later, the first try did nothing.

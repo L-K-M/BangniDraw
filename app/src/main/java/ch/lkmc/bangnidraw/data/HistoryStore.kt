@@ -301,7 +301,7 @@ internal class HistoryStore(private val dir: File) {
         val header = try {
             HistoryCodec.json.decodeFromString(
                 HistoryCodec.EntryHeader.serializer(),
-                String(bytes, 0, newline, Charsets.UTF_8),
+                bytes.decodeToString(0, newline),
             )
         } catch (_: SerializationException) {
             return null
@@ -343,7 +343,7 @@ internal class HistoryStore(private val dir: File) {
             .encodeToString(HistoryCodec.EntryHeader.serializer(), header)
         require('\n' !in headerLine) { "the header must be one line" }
         val out = ByteArrayOutputStream(headerLine.length + 1 + off.toInt())
-        out.write(headerLine.toByteArray(Charsets.UTF_8))
+        out.write(headerLine.encodeToByteArray())
         out.write('\n'.code)
         for (payload in payloads) out.write(payload.encoded)
         return out.toByteArray()

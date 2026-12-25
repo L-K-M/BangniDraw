@@ -1,8 +1,10 @@
 package ch.lkmc.bangnidraw.data
 
 import ch.lkmc.bangnidraw.engine.core.LayerId
+import ch.lkmc.bangnidraw.engine.core.Monitor
 import ch.lkmc.bangnidraw.engine.core.PerfConstants.TILE_BYTES
 import ch.lkmc.bangnidraw.engine.core.TileKey
+import ch.lkmc.bangnidraw.engine.core.synchronized
 
 /**
  * One tile's pixels on the CPU side, as handed from the readback to the
@@ -40,7 +42,7 @@ class CpuTile(
  */
 class TileBufferPool(private val maxPooled: Int = DEFAULT_MAX_POOLED) {
 
-    private val lock = Any()
+    private val lock = Monitor()
     private val free = ArrayDeque<ByteArray>()
 
     fun acquire(): ByteArray {

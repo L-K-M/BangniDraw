@@ -54,7 +54,7 @@ internal object GalleryNames {
         // their counts), kept so a future caller cannot crash sanitization.
         if (count <= 0) return ""
         if (length <= count) return this
-        val end = if (Character.isHighSurrogate(this[count - 1])) count - 1 else count
+        val end = if (this[count - 1].isHighSurrogate()) count - 1 else count
         return substring(0, end)
     }
 }

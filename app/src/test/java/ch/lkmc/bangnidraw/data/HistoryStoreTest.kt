@@ -270,8 +270,7 @@ class HistoryStoreTest {
      * readPayloads must answer null.
      */
     private fun writeEntry(off: Long, len: Int) {
-        val json = java.lang.String.join(
-            "",
+        val json = listOf(
             "{\"v\":1,\"seq\":1,\"kind\":\"Stroke\",\"ts\":10,",
             "\"activeBefore\":\"layer-a\",\"activeAfter\":\"layer-a\",",
             "\"layerId\":\"layer-a\",",
@@ -279,7 +278,7 @@ class HistoryStoreTest {
             "\"layer\":\"layer-a\",\"tx\":0,\"ty\":0,",
             "\"off\":$off,\"len\":$len}",
             "],\"data\":{}}",
-        )
+        ).joinToString("")
         // A token body: an honest ref addresses it as (0, 16) and nothing else.
         store.entryFile(1).writeText(json + "\n" + "x".repeat(16))
     }

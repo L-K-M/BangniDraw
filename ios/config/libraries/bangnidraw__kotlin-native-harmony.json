@@ -1,0 +1,13 @@
+{
+  "_comment": "Kotlin/Native 2.4.21 distribution, licenses/third_party; linked into every Kotlin/Native binary",
+  "uniqueId": "bangnidraw:kotlin-native-harmony",
+  "licenses": [
+    "Apache-2.0-kotlin-native-harmony-NOTICE"
+  ],
+  "name": "Apache Harmony (in the Kotlin/Native runtime)",
+  "artifactVersion": "2.4.21",
+  "website": "https://kotlinlang.org/docs/native-overview.html",
+  "description": "Number and string conversion in the Kotlin/Native runtime.",
+  "developers": [],
+  "tag": "bundled"
+}

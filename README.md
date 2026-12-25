@@ -52,6 +52,21 @@ gallery copies remain.
 `scripts/release.sh X.Y.Z --push` — never hand-edit `versionCode`, never
 create a `v*` tag by hand. CI publishes the APK to GitHub Releases.
 
+## iPhone and iPad
+
+The same repo builds an iOS app from the Android sources
+([`ios/README.md`](ios/README.md)):
+
+```sh
+scripts/build-ios.sh simulator
+DEVELOPMENT_TEAM=XXXXXXXXXX scripts/build-ios.sh device   # signed
+```
+
+There is no download: Mixbox's non-commercial license rules out the App Store,
+so you build and sign it yourself. Copies of your paintings go to the app's
+folder in Files. Deleting the app deletes them too, unlike Android's gallery
+copies.
+
 ## Desktop (macOS, Linux)
 
 The same repo builds a desktop app (`DESKTOP.md` is the design study):

@@ -467,8 +467,9 @@ If the name ever changes, touch: `app_name` in every `values*/strings.xml`,
 `RELEASE_APP_NAME` in `scripts/release.sh`, the APK basename in
 `scripts/build.sh` and `release.yml`, the release title in `release.yml`,
 the artifact name in `ci.yml`, the gallery folder constant in
-`GalleryExporter`, README/PLAN/AGENTS prose, and `media-sources/`. Never
-the applicationId.
+`GalleryExporter`, the document type in `ios/app/project.yml`,
+`ios/src/iosMain/strings/`, README/PLAN/AGENTS prose, and `media-sources/`.
+Never the applicationId or the iOS bundle identifier.
 
 ## Document index
 
@@ -488,5 +489,5 @@ the applicationId.
 - `docs/plan/12-roadmap.md` — the steps above, with acceptance tests
 - `docs/decisions/` — ADRs: 0001 GPU tiled raster engine, 0002 minSdk 29 +
   toolchain, 0003 Mixbox non-commercial, 0004 undo is a persisted tile
-  journal, 0005 zero-secret signing
+  journal, 0005 zero-secret signing, 0006 iOS from the Android sources
 - `GLOSSARY.md` — the terms of art

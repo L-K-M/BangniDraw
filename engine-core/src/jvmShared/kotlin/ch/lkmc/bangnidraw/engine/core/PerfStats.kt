@@ -1,5 +1,7 @@
 package ch.lkmc.bangnidraw.engine.core
 
+import kotlin.concurrent.Volatile
+
 /**
  * What the debug overlay reads (`docs/plan/10-performance.md` §5.3,
  * `03-canvas-engine.md` §11's budgets).

@@ -50,7 +50,10 @@ class AboutLicenseContractTest {
         val sheet = ContractTestSources.readCompact(SETTINGS_SHEET)
 
         assertTrue("stringResource(R.string.about_license)" in sheet)
-        assertTrue("Intent(context,LicensesActivity::class.java)" in sheet)
+        assertTrue("openLicenses(context)" in sheet)
+        assertTrue(
+            "Intent(context,LicensesActivity::class.java)" in ContractTestSources.readCompact(PLATFORM_UI),
+        )
     }
 
     private fun string(source: String, name: String, path: String): String =
@@ -61,6 +64,7 @@ class AboutLicenseContractTest {
             ?: fail("$path has no string $name")
 
     private companion object {
+        const val PLATFORM_UI = "app/src/main/java/ch/lkmc/bangnidraw/ui/platform/PlatformUi.kt"
         /** Each locale's strings, with the words its warranty notice uses. */
         val STRINGS = mapOf(
             "app/src/main/res/values/strings.xml" to "without warranty",

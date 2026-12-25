@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -12,7 +11,6 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStoreFile
 import ch.lkmc.bangnidraw.BuildConfig
 import ch.lkmc.bangnidraw.engine.core.AppTheme
 import ch.lkmc.bangnidraw.engine.core.BrushPresets
@@ -22,6 +20,7 @@ import ch.lkmc.bangnidraw.engine.core.DishState
 import ch.lkmc.bangnidraw.engine.core.Hand
 import ch.lkmc.bangnidraw.engine.core.HapticsMode
 import ch.lkmc.bangnidraw.engine.core.MixerChoice
+import ch.lkmc.bangnidraw.engine.core.Monitor
 import ch.lkmc.bangnidraw.engine.core.PaletteCatalog
 import ch.lkmc.bangnidraw.engine.core.PaintSlotAssignments
 import ch.lkmc.bangnidraw.engine.core.PenButtonAction
@@ -30,6 +29,7 @@ import ch.lkmc.bangnidraw.engine.core.PressurePreference
 import ch.lkmc.bangnidraw.engine.core.StoredColors
 import ch.lkmc.bangnidraw.engine.core.StoredPaintSlots
 import ch.lkmc.bangnidraw.engine.core.TouchDrawingMode
+import ch.lkmc.bangnidraw.engine.core.synchronized
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -59,18 +59,19 @@ class Prefs @Inject constructor(
     @ApplicationScope applicationScope: CoroutineScope,
 ) {
 
-    private val dataStore = PreferenceDataStoreFactory.create(
+    private val dataStore = createPreferencesDataStore(
+        context = context,
+        name = STORE_NAME,
         corruptionHandler = ReplaceFileCorruptionHandler { error ->
             Log.w(TAG, PREFERENCE_CORRUPTION_MESSAGE, error)
             emptyPreferences()
         },
-        produceFile = { context.preferencesDataStoreFile(STORE_NAME) },
     )
 
     // One app-scoped writer makes the last assignment win across canvases.
     private val paintSlotUpdates = Channel<List<String>>(Channel.CONFLATED)
     private val paintSlotState = MutableStateFlow<List<String>?>(null)
-    private val paintSlotLock = Any()
+    private val paintSlotLock = Monitor()
 
     /** True when the initial slot read failed for good; see the init block. */
     private var paintSlotLoadDegraded = false

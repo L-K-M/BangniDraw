@@ -12,6 +12,7 @@ import ch.lkmc.bangnidraw.engine.core.isSafePathSegment
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.lang.System
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -183,7 +184,7 @@ class ProjectStore internal constructor(
         sweepTmp(dir)
         val previousReference = committedReferenceName(dir)
         val bytes = json.encodeToString(ProjectFile.serializer(), document.toProjectFile(history))
-            .toByteArray(Charsets.UTF_8)
+            .encodeToByteArray()
         AtomicFiles.write(File(dir, ProjectFile.FILE_NAME), bytes)
         deleteSupersededReferenceAsset(
             dir = dir,
@@ -219,11 +220,11 @@ class ProjectStore internal constructor(
         return try {
             val file = json.decodeFromString(
                 ProjectFile.serializer(),
-                jsonFile.readText(Charsets.UTF_8),
+                jsonFile.readText(),
             )
             val bytes = json
                 .encodeToString(ProjectFile.serializer(), file.copy(title = title, updatedAt = now))
-                .toByteArray(Charsets.UTF_8)
+                .encodeToByteArray()
             AtomicFiles.write(jsonFile, bytes)
             true
         } catch (e: SerializationException) {
@@ -265,7 +266,7 @@ class ProjectStore internal constructor(
         return try {
             val source = json.decodeFromString(
                 ProjectFile.serializer(),
-                sourceJson.readText(Charsets.UTF_8),
+                sourceJson.readText(),
             )
             val newId = java.util.UUID.randomUUID().toString()
             // The same trust boundary as load: a record id from a
@@ -324,7 +325,7 @@ class ProjectStore internal constructor(
             )
             AtomicFiles.write(
                 File(stage, ProjectFile.FILE_NAME),
-                json.encodeToString(ProjectFile.serializer(), copy).toByteArray(Charsets.UTF_8),
+                json.encodeToString(ProjectFile.serializer(), copy).encodeToByteArray(),
             )
             if (!stage.renameTo(targetDir)) {
                 throw IOException("could not commit duplicate $stage to $targetDir")
@@ -366,7 +367,7 @@ class ProjectStore internal constructor(
         return try {
             val file = json.decodeFromString(
                 ProjectFile.serializer(),
-                jsonFile.readText(Charsets.UTF_8),
+                jsonFile.readText(),
             )
             val bytes = json.encodeToString(
                 ProjectFile.serializer(),
@@ -376,7 +377,7 @@ class ProjectStore internal constructor(
                     galleryModifiedAt = galleryModifiedAt,
                     galleryBytes = galleryBytes,
                 ),
-            ).toByteArray(Charsets.UTF_8)
+            ).encodeToByteArray()
             AtomicFiles.write(jsonFile, bytes)
             true
         } catch (e: SerializationException) {
@@ -409,7 +410,7 @@ class ProjectStore internal constructor(
         return try {
             val file = json.decodeFromString(
                 ProjectFile.serializer(),
-                jsonFile.readText(Charsets.UTF_8),
+                jsonFile.readText(),
             )
             val bytes = json.encodeToString(
                 ProjectFile.serializer(),
@@ -418,7 +419,7 @@ class ProjectStore internal constructor(
                     referenceGalleryModifiedAt = referenceGalleryModifiedAt,
                     referenceGalleryBytes = referenceGalleryBytes,
                 ),
-            ).toByteArray(Charsets.UTF_8)
+            ).encodeToByteArray()
             AtomicFiles.write(jsonFile, bytes)
             true
         } catch (e: SerializationException) {
@@ -456,7 +457,7 @@ class ProjectStore internal constructor(
         sweepTmp(dir)
 
         val file = try {
-            json.decodeFromString(ProjectFile.serializer(), jsonFile.readText(Charsets.UTF_8))
+            json.decodeFromString(ProjectFile.serializer(), jsonFile.readText())
         } catch (e: SerializationException) {
             Log.w(TAG, "project $id: unreadable project.json", e)
             return LoadResult.Failed(FailureReason.UNREADABLE)
@@ -635,7 +636,7 @@ class ProjectStore internal constructor(
             val jsonFile = File(dir, ProjectFile.FILE_NAME)
             if (!jsonFile.isFile) continue
             val file = try {
-                json.decodeFromString(ProjectFile.serializer(), jsonFile.readText(Charsets.UTF_8))
+                json.decodeFromString(ProjectFile.serializer(), jsonFile.readText())
             } catch (e: SerializationException) {
                 Log.w(TAG, "project ${dir.name}: unreadable project.json, listed unavailable", e)
                 out += unavailableSummary(dir)
@@ -800,7 +801,7 @@ class ProjectStore internal constructor(
         if (!file.isFile) return null
 
         val assetName = try {
-            json.decodeFromString(ProjectFile.serializer(), file.readText(Charsets.UTF_8))
+            json.decodeFromString(ProjectFile.serializer(), file.readText())
                 .tracingReference
                 ?.assetName
         } catch (_: SerializationException) {

@@ -39,8 +39,7 @@ internal object BitmapLayoutProbe {
         // layout that reintroduces the swap this probe exists to prevent.
         error(
             "ARGB_8888 probe bytes match neither RGBA nor BGRA " +
-                "(byte0=0x%02x, byte2=0x%02x)"
-                    .format(bytes.get(RED_OFFSET), bytes.get(BLUE_OFFSET)),
+                "(byte0=${bytes.get(RED_OFFSET)}, byte2=${bytes.get(BLUE_OFFSET)})",
         )
     }
 

@@ -52,6 +52,7 @@ import ch.lkmc.bangnidraw.engine.core.WatercolorOverlayKernel
 import ch.lkmc.bangnidraw.engine.core.voidBandsAround
 import ch.lkmc.bangnidraw.engine.mixbox.MixboxLut
 import ch.lkmc.bangnidraw.engine.mixbox.MixboxShaderSource
+import kotlin.concurrent.Volatile
 import kotlin.math.abs
 
 /**

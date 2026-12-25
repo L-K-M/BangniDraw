@@ -273,7 +273,8 @@ object ColorText {
 
     fun parseChannel(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it in 0..CHANNEL_MAX }
 
-    fun hex(argb: Int): String = "#%06X".format(argb and RGB_MASK)
+    fun hex(argb: Int): String =
+        "#" + (argb and RGB_MASK).toString(HEX_RADIX).uppercase().padStart(HEX_LONG_LENGTH, '0')
 
     private const val HEX_SHORT_LENGTH = 3
     private const val HEX_LONG_LENGTH = 6

@@ -2,7 +2,7 @@ package ch.lkmc.bangnidraw.data
 
 import ch.lkmc.bangnidraw.engine.core.AppTheme
 import java.io.IOException
-import java.util.concurrent.CancellationException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

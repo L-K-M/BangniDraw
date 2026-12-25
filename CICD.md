@@ -22,6 +22,13 @@ an explicit `concurrency:` group, `timeout-minutes:` on every job, and
   `android.suppressUnsupportedCompileSdk` in `gradle.properties`). If the
   runner image ever drops the SDK, add `android-actions/setup-android`.
 
+- **Job `ios`** (dispatch only, 60 min cap): macOS, because Xcode exists
+  nowhere else. Runs the shared suites natively on a simulator, builds the
+  unsigned device app and checks its third-party notices. It builds the debug
+  variant: optimizing the release framework needs more memory than the runner
+  has. Dispatch it after changing code that iOS shares, since the Linux jobs
+  leave `:ios` out: `gh workflow run ci.yml --ref <branch>`.
+
 ### release.yml — Release
 - **Trigger:** pushed `v*` tag. **Permissions:** `contents: read` by default;
   only the publish job receives `contents: write`.

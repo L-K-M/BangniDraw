@@ -8,6 +8,7 @@ import ch.lkmc.bangnidraw.engine.core.TileKey
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.lang.Runtime
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -151,7 +152,7 @@ object BangniCodec {
     fun write(out: OutputStream, document: BangniDocument) {
         val zip = ZipOutputStream(out)
         zip.putNextEntry(ZipEntry(MANIFEST_ENTRY))
-        zip.write(json.encodeToString(BangniManifest.serializer(), document.manifest).toByteArray())
+        zip.write(json.encodeToString(BangniManifest.serializer(), document.manifest).encodeToByteArray())
         zip.closeEntry()
 
         for ((layerId, tiles) in document.tiles) {

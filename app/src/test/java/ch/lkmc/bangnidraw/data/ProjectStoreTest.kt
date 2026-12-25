@@ -719,14 +719,14 @@ class ProjectStoreTest {
         store.checkpoint(document(id = "src"))
         TileStore(store.layerDir("src", LayerId("layer-b")))
             .write(TileKey(0, 0), ByteArray(TILE_BYTES) { 7 })
-        val before = root.listFiles().orEmpty().map(File::getName).toSet()
+        val before = root.listFiles().orEmpty().map { it.name }.toSet()
         val failingStore = ProjectStore(
             root,
             DuplicateFileWriter { _, _ -> throw IOException("disk full") },
         )
 
         assertNull(failingStore.duplicate("src", { "$it copy" }))
-        assertEquals(before, root.listFiles().orEmpty().map(File::getName).toSet())
+        assertEquals(before, root.listFiles().orEmpty().map { it.name }.toSet())
     }
 
     @Test

@@ -1,5 +1,7 @@
 package ch.lkmc.bangnidraw.engine.core
 
+import kotlin.jvm.JvmInline
+
 /**
  * Where one tile lives on the GPU: `(page shl 16) or slice`, `-1` for none
  * (`docs/plan/03-canvas-engine.md` §2.1).

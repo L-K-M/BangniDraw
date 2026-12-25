@@ -1,7 +1,5 @@
 package ch.lkmc.bangnidraw.ui.home
 
-import android.content.Intent
-import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -51,7 +49,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ch.lkmc.bangnidraw.BuildConfig
-import ch.lkmc.bangnidraw.LicensesActivity
 import ch.lkmc.bangnidraw.R
 import ch.lkmc.bangnidraw.engine.core.AppTheme
 import ch.lkmc.bangnidraw.engine.core.AutosavePolicy
@@ -66,6 +63,9 @@ import ch.lkmc.bangnidraw.engine.core.CanvasShortcutCatalog
 import ch.lkmc.bangnidraw.engine.core.TouchDrawingMode
 import ch.lkmc.bangnidraw.ui.common.InfoButton
 import ch.lkmc.bangnidraw.ui.theme.themePreviewColor
+import ch.lkmc.bangnidraw.ui.platform.openLicenses
+import ch.lkmc.bangnidraw.ui.platform.shortcutChord
+import ch.lkmc.bangnidraw.ui.platform.openLink
 
 /** One-level preference sheet; About/licenses is its only child. */
 @Composable
@@ -300,7 +300,7 @@ internal fun SettingsSheet(
                 )
             }
             items(CanvasShortcutCatalog.rows) { row ->
-                ShortcutRow(chord = row.chord, action = shortcutActionLabel(row.action))
+                ShortcutRow(chord = shortcutChord(row.chord), action = shortcutActionLabel(row.action))
             }
 
             item {
@@ -535,7 +535,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                     // libraries' notices are one tap away.
                     Text(stringResource(R.string.about_license))
                     TextButton(onClick = {
-                        context.startActivity(Intent(context, LicensesActivity::class.java))
+                        openLicenses(context)
                     }) {
                         Text(stringResource(R.string.open_source_licenses))
                     }
@@ -547,9 +547,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                         Spacer(Modifier.height(16.dp))
                         Text(stringResource(R.string.about_mixbox))
                         TextButton(onClick = {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(MIXBOX_LICENSE_URL)),
-                            )
+                            openLink(context, MIXBOX_LICENSE_URL)
                         }) {
                             Text(stringResource(R.string.about_mixbox_license))
                         }

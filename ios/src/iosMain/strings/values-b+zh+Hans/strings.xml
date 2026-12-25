@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- See ../values/strings.xml. -->
+<resources>
+    <string name="studio_delete_gallery_too">同时删除“文件”里的副本</string>
+    <string name="save_to_gallery">导出新图片到“文件”</string>
+    <string name="studio_saved_to_gallery">已添加到“文件”</string>
+    <string name="studio_save_failed">无法添加到“文件”</string>
+    <string name="settings_pen_button">Pencil 轻点两下</string>
+    <string name="settings_eraser_end">Pencil 橡皮擦</string>
+    <string name="settings_gallery_sync">“文件”中的副本</string>
+    <string name="settings_gallery_sync_help">在“文件”App 的“帮你Draw”文件夹中保留每张画的副本。描图图像可见时会额外保留一份包含它的副本。</string>
+    <string name="about_body">帮你Draw 帮你画画：一款简单、快速的 iPhone 和 iPad 速写与绘画应用。完全离线——不联网。只有在你主动分享或在“文件”中保留副本时，画才会离开应用。\n\n几乎完全由 LLM 智能体开发。</string>
+    <string name="about_uninstall">删除应用会同时删除其中的画、撤销历史，以及它在“文件”中的副本。请先移走想保留的副本。</string>
+    <string name="help_drawing_body">左右手：工具栏在画布的哪一侧。\n\n仅触控笔：只有 Apple Pencil 可以绘画；手指仍可用于移动、缩放和旋转画布。\n\nPencil 轻点两下：在笔上轻点两下后切换到橡皮或吸管，再次轻点两下恢复。\n\nPencil 橡皮擦：轻点两下时使用哪种橡皮刷。\n\n压感：笔压力如何映射到画笔。“更软”较早达到满压；“更硬”需要用力按压。\n\n旋转吸附到直角：双指旋转时吸附到 0°、90°、180°、270°。</string>
+    <string name="help_storage_body">“文件”中的副本会在“文件”App 的“帮你Draw”文件夹中为每幅画保留一张图片，随绘画更新。带有可见描图图像的画会额外保留一份包含它的副本。删除画时可一并删除这些副本。\n\n撤销上限：每幅画的撤销历史可保留的步数与存储空间。</string>
+    <string name="help_shortcuts_body">连接实体键盘后可用。</string>
+    <string name="help_studio_body">绘画全程自动保存——没有保存按钮。\n\n点 + 新建草图。长按一幅画（或点 ⋮）可打开、重命名、复制、分享、存入“文件”或删除——删除时可一并删除“文件”中的副本。</string>
+    <string name="help_reference_body">把照片别在画上，用于描摹或对照；双指在画布上移动、缩放、旋转它。\n\n描图图像永远不会进入分享或导出。开启“文件”中的副本时，会额外保留一份包含描图图像的副本。它占用一个图层的内存。</string>
+    <string name="settings_accessibility_help">旁白可以读出各项控件，但它的手势会拦截在画布上绘画。</string>
+    <string name="settings_shortcuts_help">iPad 或 iPhone 连接键盘时可用。</string>
+</resources>

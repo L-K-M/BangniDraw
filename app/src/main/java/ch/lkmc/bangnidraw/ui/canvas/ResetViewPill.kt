@@ -30,6 +30,7 @@ import ch.lkmc.bangnidraw.R
 import ch.lkmc.bangnidraw.engine.core.ResetViewPolicy
 import ch.lkmc.bangnidraw.engine.core.StrokeActivity
 import ch.lkmc.bangnidraw.engine.core.ViewTransform
+import java.lang.Math
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 

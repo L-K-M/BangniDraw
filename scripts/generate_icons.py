@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Android and desktop icons from media-sources/icon.png.
+"""Generate Android, desktop and iOS icons from media-sources/icon.png.
 
 The artwork is used FULL-BLEED as the adaptive icon's foreground layer so
 foreground-only launcher surfaces retain it. Launchers apply their own mask
@@ -8,7 +8,8 @@ exposed by motion. The themed/monochrome variant remains a hand-authored brush
 silhouette in res/drawable/.
 
 Per density this writes mipmap-<dpi>/ic_launcher_bg.png at the 108dp adaptive
-canvas size. It also writes jpackage's Linux PNG and macOS ICNS derivatives.
+canvas size. It also writes jpackage's Linux PNG and macOS ICNS derivatives,
+and the one opaque 1024px icon Xcode derives every iOS size from.
 
 Usage: python3 scripts/generate_icons.py
 Requirements: Pillow (>= 9.1).
@@ -27,6 +28,8 @@ DENSITIES = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4
 ADAPTIVE_DP = 108  # adaptive icon canvas; the visible safe zone is the centre 66dp
 DESKTOP_ICON_PX = 512
 MAC_ICON_PX = 1024
+IOS_ICON = os.path.join(ROOT, "ios", "app", "Assets.xcassets", "AppIcon.appiconset", "icon.png")
+IOS_ICON_PX = 1024
 
 
 def main() -> None:
@@ -43,6 +46,11 @@ def main() -> None:
         out = os.path.join(out_dir, "ic_launcher_bg.png")
         android_source.resize((px, px), Image.Resampling.LANCZOS).save(out, optimize=True)
         print(f"-- {os.path.relpath(out, ROOT)} ({px}px)")
+
+    android_source.resize((IOS_ICON_PX, IOS_ICON_PX), Image.Resampling.LANCZOS).save(
+        IOS_ICON, optimize=True,
+    )
+    print(f"-- {os.path.relpath(IOS_ICON, ROOT)} ({IOS_ICON_PX}px)")
 
     os.makedirs(DESKTOP_ICONS, exist_ok=True)
     os.makedirs(DESKTOP_RESOURCES, exist_ok=True)

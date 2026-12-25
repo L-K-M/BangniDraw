@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what reads wrong on an iPhone: gallery copies live in the Files app
+     here, and the pen is an Apple Pencil. Everything else is the Android
+     catalogue. Keep the same names in both locales; the build checks. -->
+<resources>
+    <string name="studio_delete_gallery_too">Also delete the copies in Files</string>
+    <string name="save_to_gallery">Export a new image to Files</string>
+    <string name="studio_saved_to_gallery">Added to Files</string>
+    <string name="studio_save_failed">Couldn’t add to Files</string>
+    <string name="settings_pen_button">Pencil double-tap</string>
+    <string name="settings_eraser_end">Pencil eraser</string>
+    <string name="settings_gallery_sync">Copies in Files</string>
+    <string name="settings_gallery_sync_help">Keep a copy of every painting in the Files app, in the 帮你Draw folder. A painting with a visible tracing image keeps a second copy that includes it.</string>
+    <string name="about_body">帮你Draw helps you draw: a simple, fast sketching and painting app for iPhone and iPad. Fully offline — no network access. Paintings leave only when you share them or keep copies in Files.\n\nBuilt almost entirely by LLM agents.</string>
+    <string name="about_uninstall">Deleting the app also deletes its paintings, undo history, and the copies in its Files folder. Move the ones you want to keep first.</string>
+    <string name="help_drawing_body">Handedness: which side of the canvas the tool rail sits on.\n\nStylus only: only the Apple Pencil draws; fingers still move, zoom, and rotate the canvas.\n\nPencil double-tap: what a double-tap on the Pencil switches to \u2014 the eraser or the eyedropper \u2014 until the next double-tap.\n\nPencil eraser: which eraser that double-tap uses.\n\nPressure: how Pencil pressure maps to the brush. Softer reaches full effect early; Harder needs a firm press.\n\nSnap right angles: two-finger rotation clicks into 0\u00b0, 90\u00b0, 180\u00b0, and 270\u00b0.</string>
+    <string name="help_storage_body">Copies in Files keeps an image of every painting in the Files app under 帮你Draw, updated as you paint. A painting with a visible tracing image keeps a second copy that includes it. Deleting a painting can take its copies along.\n\nUndo limit: how many steps and how much storage each painting\u2019s undo history may keep.</string>
+    <string name="help_shortcuts_body">These work with a hardware keyboard attached.</string>
+    <string name="help_studio_body">Everything is saved automatically as you draw \u2014 there is no save button.\n\nTap + to start a new sketch. Hold a painting (or tap \u22ee) to open, rename, duplicate, share, copy to Files, or delete it \u2014 deleting can take its copies in Files along.</string>
+    <string name="help_reference_body">Pin a photo over your painting to trace or compare; two fingers on the canvas move, scale, and rotate it.\n\nThe tracing image never enters shares or exports. With copies in Files on, a second copy that includes it is kept alongside. It uses the memory of one layer.</string>
+    <string name="settings_accessibility_help">VoiceOver announces the controls, but its gestures intercept drawing on the canvas.</string>
+    <string name="settings_shortcuts_help">With a keyboard attached to the iPad or iPhone.</string>
+</resources>

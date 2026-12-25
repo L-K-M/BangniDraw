@@ -93,7 +93,7 @@ class AccessibilitySemanticsContractTest {
             "the quick-palette scrim needs a named dismiss action",
         )
         assertTrue(
-            NULL_SAFE_SCREEN_READER.containsMatchIn(canvasSource),
+            NULL_SAFE_SCREEN_READER.containsMatchIn(source(PLATFORM_UI_PATH)),
             "screen-reader checks must tolerate a missing platform service",
         )
         assertTrue(
@@ -141,6 +141,8 @@ class AccessibilitySemanticsContractTest {
             "app/src/main/java/ch/lkmc/bangnidraw/ui/canvas/FillSettingsSheet.kt"
         const val SETTINGS_PATH =
             "app/src/main/java/ch/lkmc/bangnidraw/ui/home/SettingsSheet.kt"
+        const val PLATFORM_UI_PATH =
+            "app/src/main/java/ch/lkmc/bangnidraw/ui/platform/PlatformUi.kt"
         const val CANVAS_SCREEN_PATH =
             "app/src/main/java/ch/lkmc/bangnidraw/ui/canvas/CanvasScreen.kt"
         const val TOP_STRIP_PATH =
@@ -173,7 +175,7 @@ class AccessibilitySemanticsContractTest {
         )
         val NAMED_CLICK = Regex("""onClick\(\s*label\s*=\s*recentDismissLabel""")
         val NULL_SAFE_SCREEN_READER = Regex(
-            """accessibilityManager\?\.\s*hasActiveScreenReader\(\)\s*!=\s*true""",
+            """manager\?\.\s*hasActiveScreenReader\(\)\s*==\s*true""",
         )
         val QUICK_PALETTE_ACTION = Regex(
             """CustomAccessibilityAction\(\s*quickPaletteLabel""",

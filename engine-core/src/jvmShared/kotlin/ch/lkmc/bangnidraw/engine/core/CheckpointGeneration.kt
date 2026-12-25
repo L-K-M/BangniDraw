@@ -1,6 +1,7 @@
 package ch.lkmc.bangnidraw.engine.core
 
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.jvm.JvmInline
 
 enum class CheckpointFreshness { CURRENT, STALE }
 

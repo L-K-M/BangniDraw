@@ -1,0 +1,13 @@
+{
+  "_comment": "Kotlin/Native 2.4.21 distribution, licenses/third_party; linked into every Kotlin/Native binary",
+  "uniqueId": "bangnidraw:kotlin-native-libbacktrace",
+  "licenses": [
+    "BSD-3-Clause-kotlin-native-libbacktrace"
+  ],
+  "name": "libbacktrace (in the Kotlin/Native runtime)",
+  "artifactVersion": "2.4.21",
+  "website": "https://github.com/ianlancetaylor/libbacktrace",
+  "description": "Stack traces in the Kotlin/Native runtime.",
+  "developers": [],
+  "tag": "bundled"
+}

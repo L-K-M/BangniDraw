@@ -42,7 +42,7 @@ internal object AtomicFiles {
      * A per-write token gives each writer its own inode, so the rename stays
      * the single commit point and concurrent writers of one target resolve
      * the only way a rename can: one of them wins, whole. Preventing the
-     * *lost update* that implies is a caller's job (`@Synchronized` on the
+     * *lost update* that implies is a caller's job (a lock around the
      * store, as `PaletteStore` and `BrushPresetStore` do); this class only
      * promises that whatever lands is complete.
      *

@@ -1,5 +1,7 @@
 package ch.lkmc.bangnidraw.input
 
+import kotlinx.coroutines.Runnable
+
 /**
  * Posts a callback for the next display frame, and cancels a posted one —
  * the seam that keeps `Choreographer` out of shared input code. The

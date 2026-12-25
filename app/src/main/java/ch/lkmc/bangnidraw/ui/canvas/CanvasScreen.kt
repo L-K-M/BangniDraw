@@ -1,18 +1,11 @@
 package ch.lkmc.bangnidraw.ui.canvas
 
 import android.animation.ValueAnimator
-import android.content.Intent
-import android.content.ContextWrapper
-import android.app.Activity
 import android.os.Build
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import android.text.format.Formatter
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -109,13 +102,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.runtime.DisposableEffect
 import ch.lkmc.bangnidraw.BuildConfig
 import ch.lkmc.bangnidraw.CanvasShortcutSink
-import ch.lkmc.bangnidraw.MainActivity
 import ch.lkmc.bangnidraw.R
 import ch.lkmc.bangnidraw.data.ImageEncode
 import ch.lkmc.bangnidraw.data.GalleryExportOutcome
@@ -162,6 +151,14 @@ import ch.lkmc.bangnidraw.ui.shared.CompositionGuides
 import ch.lkmc.bangnidraw.ui.shared.HoverCursor
 import ch.lkmc.bangnidraw.ui.theme.LocalAppTheme
 import ch.lkmc.bangnidraw.ui.theme.canvasVoidColor
+import ch.lkmc.bangnidraw.ui.platform.ImmersiveEffect
+import ch.lkmc.bangnidraw.ui.platform.ShortcutSinkEffect
+import ch.lkmc.bangnidraw.ui.platform.SystemBackHandler
+import ch.lkmc.bangnidraw.ui.platform.rememberImagePicker
+import ch.lkmc.bangnidraw.ui.platform.rememberPopoverTimeouts
+import ch.lkmc.bangnidraw.ui.platform.shareFile
+import java.lang.Math
+import java.lang.System
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -187,7 +184,7 @@ fun CanvasScreen(
     viewModel: CanvasViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    BackHandler { viewModel.handleBack(onBack) }
+    SystemBackHandler { viewModel.handleBack(onBack) }
 
     // §6.2's ON_STOP row: the last callback before the process may be
     // reclaimed. Fire-and-forget — the write survives on the app scope.
@@ -268,17 +265,8 @@ private fun CanvasContent(
     val density = LocalDensity.current
     val view0 = LocalView.current
     val context = LocalContext.current
-    val referencePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri != null) viewModel.importTracingReference(uri)
-    }
-    val pickReference = {
-        referencePicker.launch(
-            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-        )
-    }
-    CanvasImmersiveEffect()
+    val pickReference = rememberImagePicker(viewModel::importTracingReference)
+    ImmersiveEffect()
     var seenStrokeNotice by remember { mutableLongStateOf(state.strokeLayerNoticeRevision) }
     var seenLeaveNotice by remember { mutableLongStateOf(state.leaveNoticeRevision) }
     var seenReferenceNotice by remember { mutableLongStateOf(state.referenceNoticeRevision) }
@@ -818,14 +806,7 @@ private fun CanvasContent(
                 shortcutHandlerState.value(shortcut)
         }
     }
-    val activity = remember(context) { context.findActivity() as? MainActivity }
-    DisposableEffect(activity, shortcutSink) {
-        activity?.installShortcutSink(shortcutSink)
-        onDispose {
-            activity?.uninstallShortcutSink(shortcutSink)
-            viewModel.endKeyboardEyedropper()
-        }
-    }
+    ShortcutSinkEffect(shortcutSink, onRemoved = viewModel::endKeyboardEyedropper)
 
     val animationScope = rememberCoroutineScope()
     val resetJob = remember { arrayOfNulls<Job>(1) }
@@ -1219,7 +1200,7 @@ private fun CanvasContent(
             // from the strip's swatch. The scrim below it consumes the
             // dismissing tap so it never draws (the panel rule, §4.1).
             if (showRecentSwatches) {
-                BackHandler { dismissRecentSwatches() }
+                SystemBackHandler { dismissRecentSwatches() }
                 // The hoisted scroll state outlives the popover; each open
                 // starts at the newest swatches.
                 LaunchedEffect(Unit) { recentScroll.scrollTo(0) }
@@ -1229,29 +1210,18 @@ private fun CanvasContent(
                 // cannot fit a fixed window (WCAG 2.2.1). Read fresh on
                 // every restart and again after the delay, so enabling
                 // TalkBack mid-session is honored.
-                val accessibilityManager = context.getSystemService(
-                    android.view.accessibility.AccessibilityManager::class.java,
-                )
+                val popoverTimeouts = rememberPopoverTimeouts()
                 LaunchedEffect(showRecentSwatches, recentScroll.isScrollInProgress) {
                     if (
                         !recentScroll.isScrollInProgress &&
-                        accessibilityManager?.hasActiveScreenReader() != true
+                        !popoverTimeouts.hasActiveScreenReader()
                     ) {
-                        // Switch Access (FEEDBACK_GENERIC) is missed by
-                        // hasActiveScreenReader but is far slower than a
-                        // fixed window; the platform's per-user "time to take
-                        // action" scales the wait for exactly that audience.
-                        delay(
-                            accessibilityManager?.getRecommendedTimeoutMillis(
-                                RECENT_POPOVER_MS.toInt(),
-                                android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS,
-                            )?.toLong() ?: RECENT_POPOVER_MS,
-                        )
+                        delay(popoverTimeouts.recommendedMillis(RECENT_POPOVER_MS))
                         // Re-check: TalkBack may have been enabled while the
                         // wait ran (its volume-key shortcut), and yanking the
                         // popover mid-traversal is the exact failure the
                         // guard exists to prevent.
-                        if (accessibilityManager?.hasActiveScreenReader() != true) {
+                        if (!popoverTimeouts.hasActiveScreenReader()) {
                             dismissRecentSwatches()
                         }
                     }
@@ -1803,21 +1773,6 @@ private fun BoxScope.RecentPopover(
     }
 }
 
-/**
- * Whether a screen reader is driving this session: touch exploration
- * (TalkBack's classic mode) or any enabled service that speaks. Deliberately
- * NOT every accessibility service — a password manager or screen dimmer
- * (FEEDBACK_GENERIC) must not freeze the popover's auto-dismiss. Slower
- * non-spoken navigation (Switch Access) is not exempted.
- */
-private fun android.view.accessibility.AccessibilityManager?.hasActiveScreenReader(): Boolean =
-    this?.let { am ->
-        am.isTouchExplorationEnabled ||
-            am.getEnabledAccessibilityServiceList(
-                android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_SPOKEN,
-            ).isNotEmpty()
-    } == true
-
 @Composable
 private fun panelAnnouncement(panel: CanvasPanel?, kind: ToolKind? = null): String = when (panel) {
     CanvasPanel.LAYERS -> stringResource(R.string.panel_layers_opened)
@@ -1985,15 +1940,8 @@ private fun sharePainting(
 ) {
     viewModel.share(
         format = format,
-        onReady = { uri, mime ->
-            val send = Intent(Intent.ACTION_SEND).apply {
-                type = mime
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            // The painting's name heads the chooser, as in the Studio.
-            context.startActivity(Intent.createChooser(send, title))
-        },
+        // The painting's name heads the chooser, as in the Studio.
+        onReady = { uri, mime -> shareFile(context, uri, mime, title) },
         onFailure = {
             Toast.makeText(context, R.string.studio_share_failed, Toast.LENGTH_SHORT).show()
         },
@@ -2016,35 +1964,6 @@ private fun exportPainting(
             Toast.LENGTH_SHORT,
         ).show()
     }
-}
-
-@Composable
-private fun CanvasImmersiveEffect() {
-    val context = LocalContext.current
-    val activity = remember(context) { context.findActivity() }
-    DisposableEffect(activity) {
-        val window = activity?.window
-        if (window == null) return@DisposableEffect onDispose {}
-
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        val previousBehavior = controller.systemBarsBehavior
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose {
-            controller.systemBarsBehavior = previousBehavior
-            controller.show(WindowInsetsCompat.Type.systemBars())
-        }
-    }
-}
-
-private fun android.content.Context.findActivity(): Activity? {
-    var current: android.content.Context? = this
-    while (current is ContextWrapper) {
-        if (current is Activity) return current
-        current = current.baseContext
-    }
-    return current as? Activity
 }
 
 @Composable

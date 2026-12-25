@@ -2,6 +2,7 @@ package ch.lkmc.bangnidraw.engine.gl
 
 import ch.lkmc.bangnidraw.engine.gl.platform.GLES30
 import ch.lkmc.bangnidraw.engine.gl.platform.GlLog
+import kotlin.jvm.JvmStatic
 
 /** Logcat tag for every GL-side message; one tag makes a filtered capture readable. */
 const val GL_TAG = "BangniGl"
@@ -124,6 +125,6 @@ object GlErrors {
         GLES30.GL_INVALID_OPERATION -> "GL_INVALID_OPERATION"
         GLES30.GL_INVALID_FRAMEBUFFER_OPERATION -> "GL_INVALID_FRAMEBUFFER_OPERATION"
         GLES30.GL_OUT_OF_MEMORY -> "GL_OUT_OF_MEMORY"
-        else -> "GL error 0x${Integer.toHexString(e)}"
+        else -> "GL error 0x${e.toString(16)}"
     }
 }

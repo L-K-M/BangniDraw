@@ -1,0 +1,20 @@
+{
+  "_comment": "CC BY-NC 4.0 attribution (ADR 0003, third-party/mixbox/README.md). A full entry: the iOS app has the shader and the table but not the Java library, so no dependency brings one.",
+  "uniqueId": "com.scrtwpns:mixbox",
+  "name": "Mixbox",
+  "website": "https://github.com/scrtwpns/mixbox",
+  "description": "MIXBOX 2.0 (c) 2022 Secret Weapons. All rights reserved. By Šárka Sochorová and Ondřej Jamriška. Unmodified: mixbox.glsl and mixbox_lut.png from upstream shaders/ at commit a1bdb75a668f638ba066aa74bfd32809ed7fef45 (mixbox/ in the app bundle). The app also evaluates the table and polynomial in Kotlin (LutMixboxMixer), adapted from that shader. Provided as-is, without warranty; see the license. Non-commercial use only; commercial licenses: mixbox@scrtwpns.com.",
+  "developers": [
+    {
+      "name": "Šárka Sochorová"
+    },
+    {
+      "name": "Ondřej Jamriška"
+    }
+  ],
+  "licenses": [
+    "CC-BY-NC-4.0"
+  ],
+  "artifactVersion": "2.0.0",
+  "tag": "bundled"
+}

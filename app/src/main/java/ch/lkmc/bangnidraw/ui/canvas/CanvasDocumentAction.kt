@@ -5,16 +5,22 @@ import ch.lkmc.bangnidraw.engine.core.BlendMode
 
 /** Canvas actions parked while a stroke or document transaction owns state. */
 internal sealed interface CanvasDocumentAction {
+    /**
+     * Copies, rewrites or journals a layer by its tile set, which knows a
+     * stroke's tiles only once their readback is folded in.
+     */
+    sealed interface OnPixels : CanvasDocumentAction
+
     data object Undo : CanvasDocumentAction
     data object Redo : CanvasDocumentAction
     data class SelectLayer(val index: Int) : CanvasDocumentAction
     data object AddLayer : CanvasDocumentAction
-    data class DeleteLayer(val index: Int) : CanvasDocumentAction
-    data class DuplicateLayer(val index: Int) : CanvasDocumentAction
+    data class DeleteLayer(val index: Int) : OnPixels
+    data class DuplicateLayer(val index: Int) : OnPixels
     data class MoveLayer(val from: Int, val to: Int) : CanvasDocumentAction
-    data class MergeDown(val index: Int) : CanvasDocumentAction
-    data object Flatten : CanvasDocumentAction
-    data class ClearLayer(val index: Int) : CanvasDocumentAction
+    data class MergeDown(val index: Int) : OnPixels
+    data object Flatten : OnPixels
+    data class ClearLayer(val index: Int) : OnPixels
     data class RenameLayer(val index: Int, val name: String) : CanvasDocumentAction
     data class SetLayerOpacity(val index: Int, val opacity: Float) : CanvasDocumentAction
     data class ToggleLayerVisibility(val index: Int) : CanvasDocumentAction

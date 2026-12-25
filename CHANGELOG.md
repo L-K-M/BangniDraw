@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep the newest strokes when a layer is merged down, duplicated, flattened,
+  cleared or deleted. Doing so within about ten seconds of drawing lost them,
+  and undo could not bring them back; later, the first try did nothing.
 - Ship third-party license notices: Android's About and licenses opens a new
   Open-source licenses screen, and the desktop packages carry
   Third-Party-Notices.txt with the app's resources. The About texts now say

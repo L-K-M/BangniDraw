@@ -1195,6 +1195,11 @@ and the contradiction is noted here.
   `applyPreparedHistory`) — restores know their exact outcome, so the model
   stops lagging the pixels at all on that path and the GL side's exact checks
   hold again.
+  Edits that read a layer's tile set (`CanvasDocumentAction.OnPixels`: merge,
+  duplicate, flatten, clear, delete) first wait for readback and fold it into
+  the document and the engine's stack. Without that both sides compare the same
+  stale set, the check passes, and the newest strokes vanish from the pixels
+  and the journal entry alike.
 - **Recovered structural entries are replayed before disk tiles are relisted.**
   `HistoryStore.load` only proves the post-checkpoint journal prefix; it does
   not update `project.json`'s stale stack. Replay that prefix through

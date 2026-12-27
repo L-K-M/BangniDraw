@@ -32,6 +32,7 @@ as they happen.
 scripts/build.sh               # release APK staged into dist/
 scripts/build.sh --install     # desktop .app installed to /Applications (macOS)
 scripts/build.sh --flatpak     # desktop .deb repacked as a Flatpak (Linux)
+scripts/build-rpm.sh app.deb dist   # the same .deb as an .rpm (Linux; rpm/bangnidraw.spec)
 scripts/install.sh             # build + install + launch on a device
 scripts/build-ios.sh simulator # iOS .app (macOS); ios/README.md has the rest
 python3 scripts/generate_icons.py   # regenerate launcher PNGs from media-sources/icon.png

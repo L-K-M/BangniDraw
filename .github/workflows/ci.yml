@@ -128,8 +128,8 @@ jobs:
 
       - name: Test and build the desktop distributable
         # packageDeb exercises the deb metadata (version/vendor/charset)
-        # that createDistributable never touches; rpmbuild is absent on
-        # ubuntu runners, so Rpm stays a manual format. mixbox=false here is
+        # that createDistributable never touches; the desktop-rpm job below
+        # repacks the result. mixbox=false here is
         # deliberate coverage: this job pins the stripped desktop variant
         # (D12's gap); the default/Mixbox variant is only built when the
         # dispatched macOS job runs, not on every commit.
@@ -225,6 +225,28 @@ jobs:
           path: desktop/build/compose/binaries/main/**
           if-no-files-found: error
           retention-days: 14
+
+  # Repack that .deb as an .rpm and install it in clean Fedora and openSUSE
+  # containers (the release workflow does the same with the released .deb).
+  desktop-rpm:
+    needs: desktop-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: bangnidraw-desktop-linux-nomixbox-${{ github.sha }}
+          path: desktop-linux
+
+      - name: Build the rpm and check it on both distributions
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm
+          scripts/build-rpm.sh desktop-linux/deb/*.deb dist
+          OPTIONAL_LIBRARIES=libjvm.so scripts/test-rpm.sh dist/bangnidraw-*.x86_64.rpm \
+            sh -euc 'timeout 60s bangnidraw --verify-runtime | grep -F "帮你Draw runtime OK:"'
 
   # The iOS app compiles the Android sources with Kotlin/Native (ADR 0006),
   # which needs Xcode: macOS only, so dispatched like the job below. Unsigned

@@ -9,8 +9,8 @@ sdk: org.gnome.Sdk
 command: bangnidraw
 finish-args:
   - --share=ipc
-  - --socket=wayland
-  - --socket=fallback-x11
+  # AWT has no Wayland backend, so the window always needs X11 (XWayland).
+  - --socket=x11
   # OpenGL painting surface.
   - --device=dri
   # Opens and saves the user's documents, not just portal-picked ones.

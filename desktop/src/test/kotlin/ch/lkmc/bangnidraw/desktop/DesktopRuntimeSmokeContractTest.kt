@@ -53,7 +53,9 @@ class DesktopRuntimeSmokeContractTest {
                     "perl -e 'alarm shift; exec @ARGV' 60 \"\$LAUNCHER\" --verify-runtime",
                 ),
             )
-            assertEquals(2, "--verify-runtime".toRegex().findAll(workflow).count())
+            // The .rpm repacks the .deb's runtime; its job starts it on Fedora and openSUSE.
+            assertTrue(workflow.contains("timeout 60s bangnidraw --verify-runtime"))
+            assertEquals(3, "--verify-runtime".toRegex().findAll(workflow).count())
         }
     }
 

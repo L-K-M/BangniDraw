@@ -76,6 +76,16 @@ The same repo builds a desktop app (`DESKTOP.md` is the design study):
 ./gradlew :desktop:test
 ```
 
+[Releases](https://github.com/L-K-M/BangniDraw/releases) have a `.deb` for
+Ubuntu and Debian, an `.rpm` for Fedora and openSUSE, a Flatpak and a macOS DMG:
+
+```sh
+sudo apt install ./bangnidraw-desktop-v<version>-linux-amd64.deb
+sudo dnf install ./bangnidraw-<version>-1.x86_64.rpm                          # Fedora
+sudo zypper install --allow-unsigned-rpm ./bangnidraw-<version>-1.x86_64.rpm  # openSUSE
+flatpak install ./bangnidraw-linux-amd64.flatpak
+```
+
 Linux uses the system GLES (Mesa or the vendor driver's `libEGL`/
 `libGLESv2`); nothing extra to install. macOS has no native GLES — normal
 Gradle run and packaging tasks fetch the pinned Electron distribution,

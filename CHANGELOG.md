@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linux releases add an `.rpm` for Fedora and openSUSE and a Flatpak bundle
+  to the `.deb`.
 - Add an iPhone and iPad app, built from the Android app's own sources, with
   the same screens, brushes, layers and `.bangni` files. Paintings are copied
   to the app's folder in Files, and a double-tap on Apple Pencil switches to

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 - 2026-12-27
 
 - Linux releases add an `.rpm` for Fedora and openSUSE and a Flatpak bundle
   to the `.deb`.
@@ -22,6 +22,9 @@
   the bundled ANGLE runtime is now loaded by absolute path, and a startup
   that still fails names the stage, the libraries it found and their
   architecture instead of only its own guidance.
+
+## 1.3.0 - 2026-08-31
+
 - Add (i) buttons with popup explanations to the Studio, New painting
   dialog, canvas overflow menu, layer and color panels, brush and tool
   settings sheets, tracing-image panel, and every Settings section.

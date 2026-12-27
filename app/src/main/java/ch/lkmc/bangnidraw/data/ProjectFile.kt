@@ -2,6 +2,7 @@ package ch.lkmc.bangnidraw.data
 
 import ch.lkmc.bangnidraw.engine.core.Document
 import ch.lkmc.bangnidraw.engine.core.HistoryEntry
+import ch.lkmc.bangnidraw.engine.core.HistoryJournal
 import ch.lkmc.bangnidraw.engine.core.LayerRecord
 import ch.lkmc.bangnidraw.engine.core.LayerStack
 import ch.lkmc.bangnidraw.engine.core.ReferenceTransform
@@ -63,7 +64,7 @@ internal data class ProjectFile(
 /** The journal's checkpoint state (§3). All defaults until roadmap 3b writes it. */
 @Serializable
 internal data class HistoryRecord(
-    /** Entries `[oldestSeq, oldestSeq + cursor)` are applied; the rest are redo. */
+    /** The first cursor entries are applied. The rest are redo. */
     val cursor: Int = 0,
     /** Next `<seq>` to allocate; never reused within a project. */
     val nextSeq: Long = 1L,
@@ -73,7 +74,24 @@ internal data class HistoryRecord(
     val entries: Int = 0,
     /** Sum of `.entry` + `.redo` sizes, same purpose. */
     val bytes: Long = 0L,
-)
+    /** Ordered IDs after branching. Absent for contiguous and legacy checkpoints. */
+    val activeSeqs: List<Long>? = null,
+) {
+    companion object {
+        fun fromJournal(journal: HistoryJournal, nextSeq: Long): HistoryRecord {
+            val entries = journal.entries
+            val oldest = entries.firstOrNull()?.seq ?: nextSeq
+            return HistoryRecord(
+                cursor = journal.cursor,
+                nextSeq = nextSeq,
+                oldestSeq = oldest,
+                entries = entries.size,
+                bytes = journal.bytes,
+                activeSeqs = if (nextSeq - oldest == entries.size.toLong()) null else entries.map { it.seq },
+            )
+        }
+    }
+}
 
 /** App-private tracing image metadata. Pixels live under `references/`. */
 @Serializable

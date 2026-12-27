@@ -2,6 +2,8 @@ package ch.lkmc.bangnidraw.data
 
 import ch.lkmc.bangnidraw.data.shared.TileCodec
 import ch.lkmc.bangnidraw.engine.core.HistoryEntry
+import ch.lkmc.bangnidraw.engine.core.HistoryJournal
+import kotlinx.serialization.json.Json
 import ch.lkmc.bangnidraw.engine.core.LayerId
 import ch.lkmc.bangnidraw.engine.core.PerfConstants.TILE_BYTES
 import ch.lkmc.bangnidraw.engine.core.TileKey
@@ -48,6 +50,32 @@ class HistoryStoreTest {
                 ),
             ),
         )
+    }
+
+    @Test
+    fun `branch checkpoint restores the replacement edit across a gap`() {
+        val journal = HistoryJournal(HistoryJournal.Limits(200, 256L * 1024 * 1024))
+        for (seq in 1L..4L) journal.push(put(seq))
+        assertEquals(null, HistoryRecord.fromJournal(journal, 5L).activeSeqs)
+        repeat(2) { journal.undo() }
+        val dropped = journal.push(put(5))
+        val record = HistoryRecord.fromJournal(journal, 6L)
+        store.delete(dropped.truncated + dropped.pruned)
+        val json = Json.encodeToString(HistoryRecord.serializer(), record)
+        val restored = Json.decodeFromString(HistoryRecord.serializer(), json)
+        val loaded = HistoryStore(dir).load(restored)
+        assertEquals(listOf(1L, 2L, 5L), loaded.entries.map { it.seq })
+        assertEquals(3, loaded.cursor)
+    }
+
+    @Test
+    fun `missing active entry still stops recovery before a later append`() {
+        put(1)
+        put(6)
+        val record = HistoryRecord(cursor = 2, nextSeq = 6, oldestSeq = 1,
+            entries = 2, activeSeqs = listOf(1, 5))
+        assertEquals(listOf(1L), store.load(record).entries.map { it.seq })
+        assertTrue(store.load(record.copy(activeSeqs = listOf(1, 1))).entries.isEmpty())
     }
 
     @Test

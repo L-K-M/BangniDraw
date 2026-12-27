@@ -503,6 +503,10 @@ each painting mirrors to one MediaStore image. Decision logic lives in
 
 ## Conventions and footguns
 
+- Android history IDs are monotonic. Editing after undo leaves gaps. Use
+  `HistoryRecord.fromJournal` to capture the surviving IDs. When the list
+  is absent, load the legacy contiguous range and stop at the first gap.
+
 - **Tests are JVM-only** (`testDebugUnitTest`); keep decision logic out of
   composables and the GL renderer so it stays testable. No androidTest
   directory exists; adding one means adding the emulator CI job too.

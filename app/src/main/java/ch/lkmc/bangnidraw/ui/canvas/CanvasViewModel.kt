@@ -3112,15 +3112,7 @@ class CanvasViewModel @Inject constructor(
     /** Main thread: journal metadata from the same model revision as the document. */
     private fun historyRecordForCheckpoint(doc: Document): HistoryRecord {
         val j = journal ?: return HistoryRecord(cursor = doc.historyCursor)
-        val next = nextSeq.get()
-        val stats = j.stats()
-        return HistoryRecord(
-            cursor = j.cursor,
-            nextSeq = next,
-            oldestSeq = j.entries.firstOrNull()?.seq ?: next,
-            entries = stats.entries,
-            bytes = stats.bytes,
-        )
+        return HistoryRecord.fromJournal(j, nextSeq.get())
     }
 
     /** Clears only work still owned by this checkpoint's model revision. */

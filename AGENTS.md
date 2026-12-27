@@ -472,6 +472,25 @@ python3 scripts/generate_icons.py   # regenerate launcher PNGs from media-source
 - `compileSdkVersion("android-37.0")` (string form) is deliberately paired
   with `android.suppressUnsupportedCompileSdk=37` in `gradle.properties`.
   The two move together or not at all.
+- The compose BOM cannot move to the release whose artifacts demand
+  compileSdk 37.1 (PR #238's android job failed AAR metadata on six
+  compose 1.13.1 libraries) until the paired `compileSdkVersion` /
+  `android.suppressUnsupportedCompileSdk` bump above is made
+  deliberately. Hold the BOM at its current pin until then.
+- kotlin cannot move to the release whose metadata version Hilt's
+  kotlin-metadata-jvm rejects (PR #235's `:app:hiltJavaCompileDebug`
+  failed: provided metadata 2.5.0, maximum supported 2.4.0). Hold kotlin
+  at its current pin until Hilt supports the newer metadata; the ksp and
+  kotlinx-serialization pins move independently of this hold.
+- composeMultiplatform cannot move to the release whose skiko links
+  ICU 78 (PR #246's desktop-linux job: `libskiko-linux-x64.so` links
+  ICU 78 but the notices name 74.2) until
+  `desktop/config/libraries/bangnidraw__icu.json` and the
+  `Unicode-3.0-icu` license provenance comment are updated against the
+  new binary's actual ICU version — the checker reads only the major
+  (icudt78) from the binary, so the exact version must come from the
+  Skia DEPS reference, not from guessing. Hold at the current pin until
+  then.
 - There is NO `kotlin-android` plugin: AGP 9 provides built-in Kotlin
   support. Only android-application, kotlin-compose, kotlin-serialization,
   ksp, and hilt are applied.

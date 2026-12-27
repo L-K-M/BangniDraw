@@ -127,7 +127,7 @@ internal class HistoryStore(private val dir: File) {
      *
      * - seqs below `oldestSeq` are orphans of a pruning the checkpoint never
      *   saw: deleted.
-     * - the checkpointed range `[oldestSeq, nextSeq)` is read in order; the
+     * - the recorded IDs (or legacy range `[oldestSeq, nextSeq)`) are read in order. The
      *   first missing or unreadable entry truncates the list there (undo
      *   history is a prefix or it is lies).
      * - a contiguous run at `nextSeq` and beyond was pushed after the
@@ -148,6 +148,14 @@ internal class HistoryStore(private val dir: File) {
         // tile bytes. Load time is the one moment with no concurrent writer;
         // callers must uphold that — a concurrent append's in-flight temp
         // would be swept here and its rename would then fail.
+        // Validate before deleting any orphans. Only a checkpoint may declare gaps.
+        val active = record.activeSeqs
+        if (active != null && (
+                active.isEmpty() || active.size != record.entries || active.first() != record.oldestSeq ||
+                record.oldestSeq < 1L || active.last() >= record.nextSeq ||
+                active.indices.drop(1).any { active[it] <= active[it - 1] }
+            )
+        ) return Loaded(emptyList(), 0)
         AtomicFiles.sweepTmp(dir)
         val listed = dir.listFiles() ?: return Loaded(emptyList(), 0)
         val present = HashMap<Long, File>()
@@ -171,11 +179,20 @@ internal class HistoryStore(private val dir: File) {
         }
 
         val entries = ArrayList<HistoryEntry>()
-        var seq = record.oldestSeq
-        while (seq < record.nextSeq) {
-            val entry = readEntry(seq) ?: break
-            entries.add(entry)
-            seq += 1
+        val complete = if (active == null) {
+            var seq = record.oldestSeq
+            while (seq < record.nextSeq) {
+                val entry = readEntry(seq) ?: break
+                entries.add(entry)
+                seq += 1
+            }
+            entries.size.toLong() == record.nextSeq - record.oldestSeq
+        } else {
+            for (id in active) {
+                val entry = readEntry(id) ?: break
+                entries.add(entry)
+            }
+            entries.size == active.size
         }
         // Entries the checkpoint recorded but the walk could not prove: their
         // redo files may exist; sweep nothing here — a corrupt entry stays on
@@ -187,7 +204,7 @@ internal class HistoryStore(private val dir: File) {
         // checkpointed range was readable — a truncated prefix means the
         // journal is already suspect, and appending later strokes onto a
         // shortened undo branch would replay them against the wrong state.
-        if (entries.size.toLong() == record.nextSeq - record.oldestSeq) {
+        if (complete) {
             var next = record.nextSeq
             while (true) {
                 val entry = readEntry(next) ?: break

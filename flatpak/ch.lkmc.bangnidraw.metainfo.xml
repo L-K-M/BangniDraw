@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for software centers. scripts/build-flatpak.sh fills in
+     the version and the date and adds the file to the Flatpak.
+     The app's own code is in the public domain; the Mixbox color mixing it
+     contains is CC BY-NC 4.0. -->
+<component type="desktop-application">
+  <id>ch.lkmc.bangnidraw</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Unlicense AND CC-BY-NC-4.0</project_license>
+  <name>帮你Draw</name>
+  <summary>Sketch and paint with layers and natural brushes</summary>
+  <description>
+    <p>
+      帮你Draw (Bāngnǐ Draw) is a painting app that starts with an empty
+      page. It has pencils, pens, brushes that mix color like real paint,
+      erasers, smudge, fill and layers.
+    </p>
+    <p>
+      Undo still works after you close and reopen a painting.
+    </p>
+  </description>
+  <developer id="ch.lkmc">
+    <name>L-K-M</name>
+  </developer>
+  <categories>
+    <category>Graphics</category>
+  </categories>
+  <url type="homepage">https://github.com/L-K-M/BangniDraw</url>
+  <url type="bugtracker">https://github.com/L-K-M/BangniDraw/issues</url>
+  <launchable type="desktop-id">ch.lkmc.bangnidraw.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

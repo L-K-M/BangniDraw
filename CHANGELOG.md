@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- 1.4.0 was tagged but not published, because its Linux packages failed to
+  upload. This release has everything listed there.
+- The Flatpak carries its description and version, so software centers and
+  `flatpak list` show them.
+
 ## 1.4.0 - 2026-12-27
 
 - Linux releases add an `.rpm` for Fedora and openSUSE and a Flatpak bundle

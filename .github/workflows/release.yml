@@ -204,7 +204,13 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: bangnidraw-release-linux-${{ github.sha }}
-          path: dist/
+          # Not dist/ itself: the Flatpak's build folder in there has
+          # directories the runner may not read.
+          path: |
+            dist/*.deb
+            dist/*.deb.sha256
+            dist/*.flatpak
+            dist/*.flatpak.sha256
           if-no-files-found: error
           retention-days: 1
 

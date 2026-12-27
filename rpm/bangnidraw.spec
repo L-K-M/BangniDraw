@@ -20,12 +20,14 @@ Java runtime.
 mkdir -p %{buildroot}%{_bindir} %{buildroot}%{_datadir}/applications
 cp -a %{payload}/. %{buildroot}/
 # The .deb registers its menu entry from an installation script and has no
-# command on the PATH. Here both are packaged files.
-cp -p %{buildroot}/opt/bangnidraw/lib/bangnidraw-BangniDraw.desktop %{buildroot}%{_datadir}/applications/
-ln -s /opt/bangnidraw/bin/BangniDraw %{buildroot}%{_bindir}/bangnidraw
+# command on the PATH. Here both are packaged files, with plain names instead
+# of the app's display name.
+cp -p %{buildroot}/opt/bangnidraw/lib/bangnidraw-*.desktop %{buildroot}%{_datadir}/applications/bangnidraw.desktop
+launcher=$(basename %{buildroot}/opt/bangnidraw/bin/*)
+ln -s "/opt/bangnidraw/bin/$launcher" %{buildroot}%{_bindir}/bangnidraw
 
 %files
 %{_bindir}/bangnidraw
-%{_datadir}/applications/bangnidraw-BangniDraw.desktop
+%{_datadir}/applications/bangnidraw.desktop
 /opt/bangnidraw
 %license /opt/bangnidraw/share/doc/copyright

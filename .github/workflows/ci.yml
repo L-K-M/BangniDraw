@@ -246,7 +246,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends rpm
           scripts/build-rpm.sh desktop-linux/deb/*.deb dist
           OPTIONAL_LIBRARIES=libjvm.so scripts/test-rpm.sh dist/bangnidraw-*.x86_64.rpm \
-            sh -euc 'timeout 60s bangnidraw --verify-runtime | grep -F "帮你Draw runtime OK:"'
+            sh -euc 'LC_ALL=C.UTF-8 timeout 60s bangnidraw --verify-runtime | grep -F "帮你Draw runtime OK:"'
 
   # The iOS app compiles the Android sources with Kotlin/Native (ADR 0006),
   # which needs Xcode: macOS only, so dispatched like the job below. Unsigned

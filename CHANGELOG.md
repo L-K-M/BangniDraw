@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.1 - 2026-12-27
 
 - 1.4.0 was tagged but not published, because its Linux packages failed to
   upload. This release has everything listed there.

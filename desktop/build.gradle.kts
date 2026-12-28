@@ -305,6 +305,28 @@ tasks.configureEach {
     if (name == "prepareAppResources") dependsOn(stageMacAngle, stageCommonAppResources)
 }
 
+interface PackagingServices {
+    @get:Inject
+    val exec: ExecOperations
+}
+
+// jpackage's .deb fails to install without GNOME, KDE or Xfce; the script
+// explains why and repacks it.
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
+    if (name != "packageDeb") return@configureEach
+
+    val finishDeb = layout.projectDirectory.file("../scripts/finish-deb.sh").asFile
+    val debDirectory = destinationDir
+    val services = objects.newInstance<PackagingServices>()
+
+    inputs.file(finishDeb)
+    doLast {
+        debDirectory.asFileTree.matching { include("*.deb") }.forEach { deb ->
+            services.exec.exec { commandLine(finishDeb.absolutePath, deb.absolutePath) }
+        }
+    }
+}
+
 dependencies {
     implementation(project(":engine-core"))
     implementation(project(":engine-gl"))

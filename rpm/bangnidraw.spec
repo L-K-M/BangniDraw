@@ -17,14 +17,10 @@ app draws with OpenGL ES from Mesa or your graphics driver and brings its own
 Java runtime.
 
 %install
-mkdir -p %{buildroot}%{_bindir} %{buildroot}%{_datadir}/applications
+mkdir -p %{buildroot}
 cp -a %{payload}/. %{buildroot}/
-# The .deb registers its menu entry from an installation script and has no
-# command on the PATH. Here both are packaged files, with plain names instead
-# of the app's display name.
-cp -p %{buildroot}/opt/bangnidraw/lib/bangnidraw-*.desktop %{buildroot}%{_datadir}/applications/bangnidraw.desktop
-launcher=$(basename %{buildroot}/opt/bangnidraw/bin/*)
-ln -s "/opt/bangnidraw/bin/$launcher" %{buildroot}%{_bindir}/bangnidraw
+# A plain file name instead of one with the app's display name.
+mv %{buildroot}%{_datadir}/applications/bangnidraw-*.desktop %{buildroot}%{_datadir}/applications/bangnidraw.desktop
 
 %files
 %{_bindir}/bangnidraw

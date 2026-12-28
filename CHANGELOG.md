@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Strokes drawn after an undo stay in the undo history when a painting is
+  reopened on a phone or tablet.
+- The Linux `.deb` installs without GNOME, KDE or Xfce, for example with only
+  Sway or i3, and adds a `bangnidraw` command.
+
 ## 1.4.1 - 2026-12-27
 
 - 1.4.0 was tagged but not published, because its Linux packages failed to

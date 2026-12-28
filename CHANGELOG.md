@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.2 - 2026-12-28
 
 - Strokes drawn after an undo stay in the undo history when a painting is
   reopened on a phone or tablet.

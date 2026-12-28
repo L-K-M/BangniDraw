@@ -32,6 +32,16 @@ class DesktopGlReportTest {
     }
 
     @Test
+    fun `the hint names a command the reader can run`() {
+        val hint = DesktopGlDiagnostics::reportHintFor
+
+        assertTrue(hint("ch.lkmc.bangnidraw", "/app/bin/bangnidraw").endsWith("\n  flatpak run ch.lkmc.bangnidraw --gl-report"))
+        assertTrue(hint(null, "/opt/bangnidraw/bin/draw").endsWith("\n  \"/opt/bangnidraw/bin/draw\" --gl-report"))
+        assertTrue(hint(null, "/usr/lib/jvm/bin/java").contains("Run this app from a terminal"))
+        assertTrue(hint(null, null).contains("Run this app from a terminal"))
+    }
+
+    @Test
     fun `a working host is named and leaves no failures behind`() {
         val report = DesktopGlReport()
         report.note("EGL display: ANGLE/Metal")

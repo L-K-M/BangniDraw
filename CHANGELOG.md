@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- On Linux, docks show the app's icon for its window and keep it with the
+  launcher. The window had a generic icon beside it.
+- When the graphics fail to start in the Flatpak, the message names a command
+  for the full report that works outside the sandbox.
+
 ## 1.4.2 - 2026-12-28
 
 - Strokes drawn after an undo stay in the undo history when a painting is

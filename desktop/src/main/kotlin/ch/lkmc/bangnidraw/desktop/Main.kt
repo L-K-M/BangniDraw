@@ -1601,13 +1601,21 @@ internal object DesktopGlDiagnostics {
      * double-clicked a .app has no terminal and no reason to know its
      * executable lives under Contents/MacOS.
      */
-    private fun reportHint(): String {
-        val command = runCatching { ProcessHandle.current().info().command().orElse(null) }
-            .getOrNull()
-            ?.takeUnless { it.endsWith("/java") || it.endsWith("java.exe") }
-            ?: return REPORT_HINT
+    private fun reportHint(): String = reportHintFor(
+        flatpakId = System.getenv("FLATPAK_ID").takeIf { java.io.File("/.flatpak-info").exists() },
+        launcher = runCatching { ProcessHandle.current().info().command().orElse(null) }.getOrNull(),
+    )
 
-        return "Run this for the full report:\n  \"$command\" --gl-report"
+    /** A Flatpak's launcher is a path inside the sandbox, which no terminal finds. */
+    internal fun reportHintFor(flatpakId: String?, launcher: String?): String {
+        val command = when {
+            flatpakId != null -> "flatpak run $flatpakId"
+            launcher == null || launcher.endsWith("/java") || launcher.endsWith("java.exe") ->
+                return REPORT_HINT
+            else -> "\"$launcher\""
+        }
+
+        return "Run this for the full report:\n  $command --gl-report"
     }
 
     private val platformGuidance = """

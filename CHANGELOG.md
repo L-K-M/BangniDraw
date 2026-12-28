@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.3 - 2026-12-28
 
 - On Linux, docks show the app's icon for its window and keep it with the
   launcher. The window had a generic icon beside it.

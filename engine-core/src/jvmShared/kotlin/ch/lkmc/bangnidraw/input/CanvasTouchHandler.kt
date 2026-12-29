@@ -470,7 +470,6 @@ class CanvasTouchHandler(
         track(pointerId, x, y, pressure, tilt, orientation, timeNs)
         arbiter.down(pointerId, tool, x, y, timeNs, decisions)
         syncGestureDeadline()
-        if (navigating) captureNavPointers()
     }
 
     /**
@@ -762,11 +761,13 @@ class CanvasTouchHandler(
         )
     }
 
+    // Capture only on entry to navigation. A later ignored down can reuse
+    // a lifted finger's slot, but must not turn the surviving pan into a pinch.
     private fun captureNavPointers() {
         var n = 0
         for (i in trackIds.indices) {
-            if (trackIds[i] == NO_POINTER) continue
             if (n >= 2) break
+            if (trackIds[i] == NO_POINTER || !arbiter.participatesInNavigation(trackIds[i])) continue
             navIds[n] = trackIds[i]
             prevX[n] = trackX[i]
             prevY[n] = trackY[i]

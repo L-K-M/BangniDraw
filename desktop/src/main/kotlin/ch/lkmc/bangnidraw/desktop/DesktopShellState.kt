@@ -514,13 +514,17 @@ internal class DesktopShellState(
      * including when the gesture picked nothing.
      */
     fun beginPickInto(target: DesktopPickTarget) {
+        pickReads.cancel()
         pendingPick = target
         borrowEyedropper()
     }
 
-    /** Routes one eyedropper read: to the armed slot, or to the paint colour. */
-    fun applyPick(argb: Int) {
-        when (val target = pendingPick) {
+    private val pickReads = DesktopPickReads()
+
+    fun beginPick(): (Int) -> Unit = pickReads.begin(pendingPick, ::applyPick)
+
+    private fun applyPick(target: DesktopPickTarget?, argb: Int) {
+        when (target) {
             null -> pickSwatch(argb)
             is DesktopPickTarget.Well -> setDishWell(target.well, argb)
             is DesktopPickTarget.Swatch -> {
@@ -531,8 +535,9 @@ internal class DesktopShellState(
         }
     }
 
-    /** Ends an armed pick at pen-up, whether or not it read anything. */
-    fun finishPick() {
+    /** Release the borrowed tool immediately, even if the read is still on the GL queue. */
+    fun finishPick(cancelled: Boolean) {
+        if (cancelled) pickReads.cancel()
         if (pendingPick == null) return
 
         pendingPick = null
@@ -554,6 +559,7 @@ internal class DesktopShellState(
     private fun cancelPendingPick() {
         if (pendingPick == null) return
 
+        pickReads.cancel()
         pendingPick = null
         borrowing = false
         borrowedFrom = null

@@ -106,7 +106,11 @@ python3 scripts/generate_icons.py   # regenerate launcher PNGs from media-source
   `fillReference` → `FloodFill` → `applyFill`, the eyedropper through
   `sampleColor` behind `EyedropperSampleGate` — laid out as `:app` lays them
   out: five slots in FULL, and smudge/water/fill with blur and the eyedropper
-  behind a menu in every shorter mode. The right mouse button is the stylus
+  behind a menu in every shorter mode. A desktop eyedropper read crosses the
+  GL and UI queues. Bind the destination at pointer down so a quick lift can
+  return the borrowed tool before the result reaches its well or swatch.
+  Cancellation and the next pick invalidate outstanding reads.
+  The right mouse button is the stylus
   eraser end, so it erases *whatever brush the rail holds* and refuses
   outright while a secondary tool is selected; smudging with the button you
   flipped the pen over for would be a surprise. `ToolSliderPreset` is the read

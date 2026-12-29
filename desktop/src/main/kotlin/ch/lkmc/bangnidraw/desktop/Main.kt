@@ -828,7 +828,7 @@ private fun Shell(
                             kind = activeTool,
                             colorArgb = colorArgb,
                             mixer = state.activeMixer,
-                            onColorPicked = state::applyPick,
+                            onPickStarted = state::beginPick,
                             onPickFinished = state::finishPick,
                             onPainted = state::notePainted,
                             onHover = { state.hoverRevision += 1 },
@@ -1064,8 +1064,8 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.awaitPoi
     kind: ToolKind,
     colorArgb: Int,
     mixer: ch.lkmc.bangnidraw.engine.core.ColorMixer,
-    onColorPicked: (Int) -> Unit,
-    onPickFinished: () -> Unit,
+    onPickStarted: () -> (Int) -> Unit,
+    onPickFinished: (Boolean) -> Unit,
     onPainted: (Int) -> Unit,
     /** Invalidates the hover cursor: its position is not snapshot state. */
     onHover: () -> Unit,
@@ -1074,7 +1074,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.awaitPoi
     // The kind already carries the rail sliders' tuning; the gesture must not
     // re-derive it from a second copy of the size.
     DesktopShell.tool =
-        DesktopShell.Tool(kind, colorArgb, mixer, onColorPicked, onPickFinished, onPainted)
+        DesktopShell.Tool(kind, colorArgb, mixer, onPickStarted, onPickFinished, onPainted)
     // A hover *enter* is what fills `StylusState.tool`, and the cursor is
     // chosen from it — a stream of moves alone leaves it FINGER, which
     // `HoverCursorPolicy` reads as "no cursor". Tracked here rather than
@@ -1260,10 +1260,10 @@ private object DesktopShell {
         val kind: ToolKind,
         val colorArgb: Int,
         val mixer: ch.lkmc.bangnidraw.engine.core.ColorMixer,
-        /** Where an eyedropper read lands; called on the UI thread. */
-        val onColorPicked: (Int) -> Unit,
+        /** Bind the destination once for the entire eyedropper gesture. */
+        val onPickStarted: () -> (Int) -> Unit,
         /** Ends an armed pick at pen-up, whether or not it read anything. */
-        val onPickFinished: () -> Unit,
+        val onPickFinished: (Boolean) -> Unit,
         /** The colour a committed brush stroke actually painted with. */
         val onPainted: (Int) -> Unit,
     )
@@ -1307,6 +1307,7 @@ private class DesktopInputHost(
     private var driver: StrokeDriver? = null
     private var source = StrokeSource.MOUSE
     private var pick: EyedropperParams? = null
+    private var deliverPick: ((Int) -> Unit)? = null
     private var pickGate = EyedropperSampleGate()
     private var fillPending = false
 
@@ -1336,7 +1337,7 @@ private class DesktopInputHost(
         driver?.cancel()
         if (driver != null) engine.cancelStroke()
         driver = null
-        pick = null
+        finishPick(cancelled = true)
         fillPending = false
         paintedColor = null
 
@@ -1354,6 +1355,7 @@ private class DesktopInputHost(
         // pointer moves; the fill runs once, from the first sample's point.
         if (kind is ToolKind.Eyedropper) {
             pick = kind.params
+            deliverPick = tool.onPickStarted()
             pickGate.reset()
             return
         }
@@ -1436,7 +1438,7 @@ private class DesktopInputHost(
             // — so the gate drops intermediate samples to one read per frame.
             if (!pickGate.shouldRead(System.nanoTime() / NANOS_PER_MS)) return
 
-            val onPicked = DesktopShell.tool?.onColorPicked ?: return
+            val onPicked = deliverPick ?: return
             engine.sampleColor(x, y, picking) { color ->
                 color?.let { argb -> java.awt.EventQueue.invokeLater { onPicked(argb) } }
             }
@@ -1473,7 +1475,7 @@ private class DesktopInputHost(
     }
 
     override fun onStrokeEnd(pointerId: Int) {
-        finishPick()
+        finishPick(cancelled = false)
         fillPending = false
         val painted = paintedColor
         paintedColor = null
@@ -1510,14 +1512,15 @@ private class DesktopInputHost(
     }
 
     /** Returns the tool an armed panel pick borrowed, at pen-up or cancel. */
-    private fun finishPick() {
-        val picking = pick != null
+    private fun finishPick(cancelled: Boolean) {
+        if (pick == null) return
         pick = null
-        if (picking) DesktopShell.tool?.onPickFinished?.invoke()
+        deliverPick = null
+        DesktopShell.tool?.onPickFinished?.invoke(cancelled)
     }
 
     override fun onStrokeCancel() {
-        finishPick()
+        finishPick(cancelled = true)
         paintedColor = null
         if (fillPending) {
             fillPending = false

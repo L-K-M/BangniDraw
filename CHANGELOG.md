@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- On the desktop, a quick colour pick into a mixing well or a palette swatch
+  lands there instead of replacing the paint colour.
+
 ## 1.4.3 - 2026-12-28
 
 - On Linux, docks show the app's icon for its window and keep it with the

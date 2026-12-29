@@ -14,6 +14,24 @@ internal sealed interface DesktopPickTarget {
 }
 
 /**
+ * A GL sample can arrive on the UI queue after a quick click has released
+ * its tool. Keep the destination for that gesture. Only the UI thread
+ * starts, cancels and delivers reads.
+ */
+internal class DesktopPickReads {
+    private var generation = 0L
+
+    fun begin(target: DesktopPickTarget?, apply: (DesktopPickTarget?, Int) -> Unit): (Int) -> Unit {
+        val current = ++generation
+        return { argb -> if (generation == current) apply(target, argb) }
+    }
+
+    fun cancel() {
+        generation++
+    }
+}
+
+/**
  * The user's palettes as one preference value.
  *
  * `Palette` is already `@Serializable` for `:app`'s per-palette files, so

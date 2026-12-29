@@ -72,6 +72,24 @@ class DesktopPickTargetContractTest {
         )
     }
 
+    @Test
+    fun `an arriving sample never looks up the current pick target`() {
+        // A quick click releases the borrowed tool before the UI queue may
+        // deliver the GL read. At that point pendingPick is already null.
+        val apply = body("fun applyPick(")
+        assertTrue("pendingPick" !in apply, "a late slot pick can change the paint colour")
+    }
+
+    @Test
+    fun `stroke cancellation discards outstanding reads before disarming the slot`() {
+        val main = File(repositoryRoot(), STATE_PATH).resolveSibling("Main.kt").readText()
+        val cancel = main.substringAfter("override fun onStrokeCancel()").substringBefore("\n    }")
+        assertTrue("finishPick(cancelled = true)" in cancel, "cancel follows the pen-up path")
+        val finish = body("fun finishPick(")
+        val invalidate = finish.indexOf("pickReads.cancel()")
+        assertTrue(invalidate >= 0 && invalidate < finish.indexOf("pendingPick == null"))
+    }
+
     private fun body(marker: String): String {
         val source = File(repositoryRoot(), STATE_PATH).readText()
         val from = source.indexOf(marker)

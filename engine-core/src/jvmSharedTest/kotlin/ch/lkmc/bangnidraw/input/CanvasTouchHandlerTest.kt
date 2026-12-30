@@ -679,6 +679,53 @@ class CanvasTouchHandlerTest {
     }
 
     @Test
+    fun `an ignored finger cannot turn a surviving pan into a pinch`() {
+        for (lifted in intArrayOf(1, 2)) {
+            val host = Host()
+            val h = handler(host)
+            h.handleDown(1, PointerTool.FINGER, 100f, 200f, ms(0))
+            h.handleDown(2, PointerTool.FINGER, 300f, 200f, ms(10))
+            h.handleMove(1, 110f, 200f, ms(20))
+            h.handleMove(2, 310f, 200f, ms(20))
+            h.handleMoveEnd(ms(20))
+            h.handleUp(lifted, ms(30))
+
+            // A third touch can reuse either freed tracking slot.
+            h.handleDown(3, PointerTool.FINGER, 500f, 500f, ms(40))
+            val survivor = if (lifted == 1) 2 else 1
+            h.handleMove(survivor, if (survivor == 1) 160f else 360f, 200f, ms(50))
+            h.handleMoveEnd(ms(50))
+            assertEquals(1f, host.view.scale, 1e-5f)
+            assertEquals(0f, host.view.rotation, 1e-5f)
+            assertEquals(60f, host.view.tx, 1e-4f)
+            h.handleUp(survivor, ms(60))
+            h.handleMove(3, 560f, 500f, ms(70))
+            h.handleMoveEnd(ms(70))
+            h.handleUp(3, ms(80))
+            assertEquals(60f, host.view.tx, 1e-4f)
+            assertTrue(host.samples.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a resting palm cannot take the first slot of a later pinch`() {
+        val host = Host()
+        val h = handler(host)
+        h.stylus.onHoverEnter(10f, 10f, 4f, PointerTool.STYLUS)
+        h.handleDown(0, PointerTool.FINGER, 500f, 500f, ms(0))
+        h.stylus.onHoverExit(ms(10))
+        val after = StylusState.HOVER_GRACE_MS + 20L
+        h.handleDown(1, PointerTool.FINGER, 100f, 200f, ms(after))
+        h.handleDown(2, PointerTool.FINGER, 300f, 200f, ms(after + 10))
+        h.handleMove(1, 50f, 200f, ms(after + 20))
+        h.handleMove(2, 350f, 200f, ms(after + 20))
+        h.handleMoveEnd(ms(after + 20))
+        assertEquals(1.5f, host.view.scale, 1e-5f)
+        assertEquals(0f, host.view.rotation, 1e-5f)
+        assertTrue(host.samples.isEmpty())
+    }
+
+    @Test
     fun `a palm lifting does not end the pen's contact`() {
         // A resting palm is a real pointer that lifts like any other. Ending
         // stylus contact on any up started the hover grace mid-stroke, and

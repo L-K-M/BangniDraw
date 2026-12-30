@@ -426,6 +426,12 @@ class GestureArbiter(
         return -1
     }
 
+    /** A resting palm may still occupy a tracking slot when navigation starts. */
+    internal fun participatesInNavigation(pointerId: Int): Boolean {
+        val slot = indexOf(pointerId)
+        return slot >= 0 && !ignored[slot]
+    }
+
     /** Pointers that count toward a tap: tracked, and not ignored as palms. */
     private fun participatingCount(): Int {
         var n = 0

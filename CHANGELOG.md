@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A resting palm no longer steers a pinch. After you lift one finger,
+  the other can keep panning without an ignored touch changing the zoom
+  or rotation.
+
 ## 1.4.3 - 2026-12-28
 
 - On Linux, docks show the app's icon for its window and keep it with the
